@@ -193,57 +193,175 @@ dialog nav {
   margin-top: 22px;
 }
 #hud {
+  --hud-orange: #ff7a00;
+  --hud-amber: #ffb348;
+  --hud-cyan: #00d8ff;
+  --hud-text: #f2f8f4;
+  --hud-surface: #061419dd;
+  --hud-border: #6a929c70;
+  --radar-size: clamp(116px, 10.5vw, 146px);
+  --hud-left: max(3vw, env(safe-area-inset-left, 0px));
+  --hud-right: max(3vw, env(safe-area-inset-right, 0px));
+  --hud-top: max(4.2vh, env(safe-area-inset-top, 0px));
+  --hud-bottom: max(5vh, env(safe-area-inset-bottom, 0px));
   pointer-events: none;
-  text-shadow: 0 1px 4px black;
+  text-shadow: 0 1px 3px #000;
   font-size: 20px;
+  color: var(--hud-text);
+  font-variant-numeric: tabular-nums;
 }
 #hud > * {
   position: absolute;
 }
 #shade {
-  background: radial-gradient(ellipse, transparent 55%, #a00);
+  background: radial-gradient(
+    ellipse at center,
+    transparent 39%,
+    #73080a33 59%,
+    #b90c19d9 88%,
+    #d01421 100%
+  );
   opacity: 0;
+}
+#damage-direction {
+  left: 50%;
+  top: 50%;
+  width: clamp(105px, 11vw, 160px);
+  height: auto;
+  color: #ff454f;
+  opacity: 0;
+  filter: drop-shadow(0 1px 3px #3b0308);
+  transform: translate(-50%, -50%);
+}
+#damage-direction svg {
+  display: block;
+  width: 100%;
 }
 #objective,
 #health,
 #ammo,
 #notice {
-  padding: 9px 15px;
-  background: linear-gradient(100deg, #071318dc, #121c2099);
-  border-left: 3px solid var(--accent);
+  background: var(--hud-surface);
+  border: 1px solid var(--hud-border);
 }
 #objective {
-  left: 3%;
-  top: 5%;
+  left: calc(var(--hud-left) + var(--radar-size) + 13px);
+  top: var(--hud-top);
+  min-width: 164px;
+  max-width: min(32vw, 270px);
+  padding: 8px 13px 10px;
 }
 #hud small {
   display: block;
   font: var(--mono);
-  letter-spacing: 0.09em;
-  color: #ffe2c5;
+  letter-spacing: 0.065em;
+  color: #9eeaff;
+}
+#objective small {
+  color: var(--hud-amber);
+}
+#objective strong {
+  display: block;
+  margin-top: 3px;
+  font-size: clamp(21px, 2.1vw, 30px);
+  line-height: 1.06;
+  letter-spacing: 0.015em;
+  text-transform: uppercase;
+  font-weight: 800;
+}
+.objective-detail {
+  display: block;
+  margin-top: 5px;
+  line-height: 1.18;
+  font-size: clamp(15px, 1.35vw, 19px);
+  color: #d5edf0;
+}
+#radar-shell {
+  left: var(--hud-left);
+  top: var(--hud-top);
+  width: var(--radar-size);
 }
 #radar {
-  right: 3%;
-  top: 5%;
-  width: 108px;
+  width: 100%;
+  height: auto;
+  display: block;
+}
+#radar-caption {
+  margin: 1px 5px 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 3px;
+  font:
+    500 clamp(8px, 0.8vw, 10px) 'IBM Plex Mono',
+    monospace;
+  letter-spacing: 0.08em;
+  color: #b5f4ff;
+  text-shadow:
+    0 1px 2px #000,
+    0 0 5px #000;
 }
 #health,
 #ammo {
-  bottom: 6%;
-  font-size: 35px;
+  bottom: var(--hud-bottom);
+  padding: 7px 13px 9px;
+  color: var(--hud-text);
 }
 #health {
-  left: 3%;
+  left: var(--hud-left);
+  min-width: 87px;
+}
+#health strong,
+#ammo strong {
+  font-size: clamp(31px, 3.3vw, 45px);
+  line-height: 1;
+  font-weight: 800;
+}
+#health strong {
+  color: #e7ffff;
+}
+#health[data-level='critical'] strong,
+#health[data-level='critical'] .vital-state {
+  color: #ff777c;
+}
+#health[data-level='hurt'] .vital-state {
+  color: var(--hud-amber);
+}
+.vital-state {
+  display: block;
+  color: #9eeaff;
+  font:
+    500 9px 'IBM Plex Mono',
+    monospace;
+  letter-spacing: 0.055em;
+  padding-top: 4px;
 }
 #ammo {
-  right: 3%;
+  right: var(--hud-right);
   text-align: right;
+  min-width: 139px;
 }
-#health b {
-  color: #79ffec;
+#ammo small {
+  display: flex;
+  justify-content: space-between;
+  gap: 13px;
+}
+#ammo small span {
+  color: #d7edee;
 }
 #ammo b {
-  font-size: 18px;
+  font-size: clamp(18px, 2vw, 26px);
+  color: #b4d1d6;
+}
+#ammo[data-level='low'] strong {
+  color: var(--hud-amber);
+}
+.ammo-caption {
+  display: block;
+  color: #a5dbe6;
+  font:
+    500 9px 'IBM Plex Mono',
+    monospace;
+  padding-top: 4px;
 }
 #reticle,
 #hit,
@@ -255,10 +373,21 @@ dialog nav {
   transform: translate(-50%, -50%);
   white-space: nowrap;
 }
-#reticle,
-#hit {
-  font: 26px Arial;
-  text-shadow: 0 0 3px black;
+#reticle {
+  width: 16px;
+  height: 16px;
+  color: #f6fffa;
+  filter: drop-shadow(0 1px 1px #000);
+}
+#reticle::before,
+#reticle::after {
+  position: absolute;
+  content: '';
+  background: currentColor;
+  inset: 7px 0;
+}
+#reticle::after {
+  inset: 0 7px;
 }
 #hit {
   --hit-scale: 1;
@@ -303,20 +432,26 @@ dialog nav {
   display: none;
 }
 #compass {
-  top: 7%;
-  background: #0006;
-  padding: 4px 10px;
+  top: var(--hud-top);
+  transform: translateX(-50%);
+  background: var(--hud-surface);
+  border: 1px solid var(--hud-border);
+  padding: 5px 12px;
+  color: #b7efff;
 }
 #notice {
-  top: 69%;
+  top: 70%;
+  padding: 7px 12px;
+  color: var(--hud-amber);
   font-size: 17px;
+  letter-spacing: 0.06em;
 }
 #notice:empty,
 #goal:empty {
   display: none;
 }
 #goal {
-  color: #fff7bc;
+  color: #ffe1a2;
   text-align: center;
   font: var(--mono);
   text-shadow:
@@ -325,9 +460,20 @@ dialog nav {
 }
 #goal:before {
   display: block;
-  content: '◇';
-  font: 32px/1 Arial;
-  color: #ffdb61;
+  content: '';
+  width: 13px;
+  height: 13px;
+  margin: 0 auto 5px;
+  border: 2px solid var(--hud-amber);
+  transform: rotate(45deg);
+  box-shadow: 0 1px 2px #071218;
+  background: #121b2444;
+}
+#goal[data-side='left']:before {
+  transform: rotate(45deg) skew(-13deg, -13deg);
+}
+#goal[data-side='right']:before {
+  transform: rotate(45deg) skew(13deg, 13deg);
 }
 #pause,
 #touch {
@@ -393,24 +539,47 @@ dialog nav {
   left: 24%;
   bottom: 10%;
 }
-.touch #ammo {
-  bottom: 2%;
-  right: 2%;
+.touch #hud {
+  --radar-size: clamp(75px, 10vw, 108px);
+  --hud-left: max(2vw, env(safe-area-inset-left, 0px));
+  --hud-right: max(2vw, env(safe-area-inset-right, 0px));
+  --hud-top: max(2.2vh, env(safe-area-inset-top, 0px));
+  --hud-bottom: max(2vh, env(safe-area-inset-bottom, 0px));
 }
-.touch #health {
-  bottom: 2%;
-  left: 2%;
-}
-.touch #radar {
-  right: 58px;
-  width: 73px;
+.touch #objective {
+  min-width: 130px;
+  padding: 5px 8px 6px;
 }
 .touch #hud small {
-  font-size: 10px;
+  font-size: 9px;
 }
-.touch #hud :is(#ammo, #health, #objective) {
+.touch #objective strong {
+  font-size: 20px;
+}
+.touch .objective-detail {
+  font-size: 14px;
+}
+.touch #health,
+.touch #ammo {
+  min-width: auto;
+  padding: 4px 8px 5px;
+}
+.touch #health strong,
+.touch #ammo strong {
+  font-size: 26px;
+}
+.touch #ammo b {
   font-size: 16px;
-  padding: 4px 8px;
+}
+.touch .vital-state,
+.touch .ammo-caption {
+  font-size: 8px;
+  padding-top: 2px;
+}
+@media (max-width: 1000px) {
+  #compass {
+    display: none;
+  }
 }
 @media (max-width: 700px) {
   #home {
@@ -441,8 +610,26 @@ dialog nav {
   article {
     max-width: 90vw;
   }
-  #hud #radar {
-    width: 62px;
+  #hud {
+    --radar-size: 77px;
+    --hud-left: max(12px, env(safe-area-inset-left, 0px));
+    --hud-right: max(12px, env(safe-area-inset-right, 0px));
+    --hud-top: max(12px, env(safe-area-inset-top, 0px));
+  }
+  #objective {
+    min-width: 120px;
+    max-width: min(45vw, 190px);
+    padding: 6px 9px;
+  }
+  #objective strong {
+    font-size: 18px;
+  }
+  .objective-detail {
+    font-size: 13px;
+  }
+  #notice {
+    font-size: 14px;
+    top: 64%;
   }
   #stick {
     width: 85px;
@@ -487,21 +674,24 @@ dialog nav {
   color: white;
 }
 .contrast #reticle {
-  font-size: 36px;
-  color: yellow;
+  width: 22px;
+  height: 22px;
+  color: #fff456;
   text-shadow:
     0 0 3px black,
     1px 1px 2px black;
 }
-#reticle {
-  text-shadow:
-    -1px 0 1px #000,
-    1px 0 1px #000,
-    0 1px 1px #000,
-    0 -1px 1px #000;
+.contrast #reticle::before {
+  inset: 10px 0;
+}
+.contrast #reticle::after {
+  inset: 0 10px;
 }
 @media (max-height: 560px) {
   .touch #ammo small {
+    font-size: 9px;
+  }
+  .touch .ammo-caption {
     display: none;
   }
   [data-action='use'] {
@@ -512,5 +702,55 @@ dialog nav {
   #home {
     background-image:
       linear-gradient(90deg, #090f14de, #08090944), url(/key.webp);
+  }
+}
+
+@media (max-width: 460px) and (orientation: portrait) {
+  .touch #hud {
+    --radar-size: 76px;
+  }
+  .touch #objective {
+    min-width: 0;
+    max-width: calc(100vw - var(--radar-size) - 82px);
+  }
+  .touch #pause {
+    right: max(6px, env(safe-area-inset-right, 0px));
+    top: max(6px, env(safe-area-inset-top, 0px));
+  }
+  .touch #stick {
+    left: 6%;
+    bottom: 19%;
+  }
+  .touch [data-action='crouch'] {
+    left: 7%;
+    bottom: 10.5%;
+  }
+  .touch #touch [data-action='fire'] {
+    right: 10%;
+    bottom: 29%;
+    width: 61px;
+    height: 61px;
+  }
+  .touch #touch [data-action='jump'] {
+    right: 29%;
+    bottom: 20%;
+  }
+  .touch #touch [data-action='aim'] {
+    right: 2%;
+    bottom: 22%;
+  }
+  .touch #touch [data-action='use'] {
+    right: 12%;
+    bottom: 12%;
+  }
+  .touch #touch [data-action='reload'] {
+    right: 32%;
+    bottom: 11.5%;
+  }
+}
+
+@media (max-width: 460px) and (orientation: portrait) and (max-height: 650px) {
+  .touch #stick {
+    bottom: 22%;
   }
 }

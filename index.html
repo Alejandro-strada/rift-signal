@@ -33,11 +33,30 @@
     </main>
     <section id="hud" hidden>
       <div id="shade"></div>
-      <div id="objective"></div>
+      <div id="objective" aria-live="polite"></div>
       <div id="compass"></div>
       <button id="pause" aria-label="Pause">Ⅱ</button>
-      <canvas id="radar" width="228" height="228"></canvas>
-      <div id="reticle">+</div>
+      <div id="radar-shell">
+        <canvas
+          id="radar"
+          width="228"
+          height="228"
+          aria-label="Local radar with mission markers and recent drone contact signals"
+        ></canvas>
+        <div id="radar-caption"><span>SENSOR</span><span>22 M</span></div>
+      </div>
+      <div id="damage-direction" aria-hidden="true">
+        <svg
+          viewBox="0 0 160 160"
+          fill="none"
+          stroke="currentColor"
+          stroke-linecap="round"
+        >
+          <path d="M 43 24 A 67 67 0 0 1 117 24" stroke-width="4" />
+          <path d="M 60 16 A 67 67 0 0 1 100 16" stroke-width="2" />
+        </svg>
+      </div>
+      <div id="reticle" aria-hidden="true"></div>
       <div id="hit" data-kind="hit" aria-hidden="true">
         <svg
           viewBox="0 0 40 40"
@@ -55,8 +74,8 @@
       </div>
       <div id="notice"></div>
       <div id="goal"></div>
-      <div id="health"></div>
-      <div id="ammo"></div>
+      <div id="health" aria-label="Vital status"></div>
+      <div id="ammo" aria-label="Magazine and reload status"></div>
       <div id="touch">
         <div id="stick"><i></i></div>
         <button data-action="fire">FIRE</button

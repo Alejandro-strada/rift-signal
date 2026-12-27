@@ -1,7 +1,7 @@
 import './style.css'
 import { view } from './view'
 import { controls, $, options as o, save, touch } from './input'
-import { hud, type HitKind } from './hud'
+import { hud, noteHudEvent, resetHudFeedback, type HitKind } from './hud'
 import { create, retry, step } from './sim'
 import { audio, sound } from './audio'
 import type { Input } from './types'
@@ -74,6 +74,7 @@ function play(mode: 'new' | 'resume' | 'retry') {
     hit = hurt = checkpoint = 0
     hitKind = 'hit'
     renderer.reset()
+    resetHudFeedback()
   }
   bank = 0
   last = performance.now()
@@ -140,7 +141,7 @@ function guide() {
       ]
         .map(([a, b]) => '<dt>' + a + '</dt><dd>' + b + '</dd>')
         .join('') +
-      '</dl><p>Follow red radar contacts. Clear each sector, then use the yellow marker. Take cover for four seconds to recover.</p>',
+      '</dl><p>Red radar contacts indicate recent drone fire, not live tracking. Follow amber objective markers. Clear each sector, then activate its relay. Take cover for four seconds to recover.</p>',
     { Back: close },
     close,
   )
@@ -278,6 +279,7 @@ function frame(now: number) {
       for (const e of state.events) {
         renderer.event(e, state.player)
         sound(e, state.player)
+        noteHudEvent(e, state)
         if (e.kind === 'damage') hurt = 0.93
         if (e.kind === 'kill' || e.kind === 'hit') {
           // Give defeat confirmation time to read even if the player immediately

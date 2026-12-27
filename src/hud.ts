@@ -1,8 +1,62 @@
 import { goals, blocks } from './map'
-import type { State } from './types'
-import { $, options, touch } from './input'
+import type { EventFX, State } from './types'
+import { $, options } from './input'
+
 export type HitKind = 'hit' | 'critical' | 'kill' | 'critical-kill'
 const ctx = $<HTMLCanvasElement>('radar').getContext('2d')!
+const TARGET_NAMES = ['Relay A', 'Relay B', 'Extraction']
+const TARGET_MARKS = ['A', 'B', 'X']
+const SENSOR_RANGE = 22
+const CONTACT_DURATION = 2.4
+const COLOR = {
+  active: '#ffb348',
+  upcoming: '#65def9',
+  complete: '#8ce1c1',
+  contact: '#ff5158',
+  ink: '#071218',
+}
+type Contact = { x: number; z: number; expires: number }
+const contacts: Contact[] = []
+let lastDamage: Contact | null = null
+let radarStage = -1
+const clamp01 = (x: number) => Math.min(1, Math.max(0, x))
+
+export function resetHudFeedback() {
+  contacts.length = 0
+  lastDamage = null
+  radarStage = -1
+}
+
+// Only show recent enemy fire events, not the live position of every drone.
+// Coordinates are snapshots in world space and expire in simulation time.
+export function noteHudEvent(e: EventFX, s: State) {
+  if (e.kind === 'damage') {
+    lastDamage = { x: e.pos.x, z: e.pos.z, expires: s.time + 0.78 }
+  }
+  if (
+    e.kind !== 'enemy' ||
+    Math.hypot(e.pos.x - s.player.x, e.pos.z - s.player.z) > SENSOR_RANGE
+  )
+    return
+  const existing = contacts.find(
+    (d) => Math.hypot(d.x - e.pos.x, d.z - e.pos.z) < 2,
+  )
+  if (existing)
+    Object.assign(existing, {
+      x: e.pos.x,
+      z: e.pos.z,
+      expires: s.time + CONTACT_DURATION,
+    })
+  else {
+    if (contacts.length >= 16) contacts.shift()
+    contacts.push({
+      x: e.pos.x,
+      z: e.pos.z,
+      expires: s.time + CONTACT_DURATION,
+    })
+  }
+}
+
 function html(id: string, v: string) {
   const el = $(id)
   if (el.dataset.last !== v) {
@@ -10,6 +64,147 @@ function html(id: string, v: string) {
     el.dataset.last = v
   }
 }
+
+function drawRadar(s: State) {
+  const p = s.player
+  if (s.stage !== radarStage) {
+    if (radarStage >= 0) contacts.length = 0
+    radarStage = s.stage
+  }
+  for (let i = contacts.length - 1; i >= 0; i--) {
+    if (contacts[i].expires <= s.time) contacts.splice(i, 1)
+  }
+  const r = 106,
+    scale = 98 / SENSOR_RANGE,
+    c = Math.cos(p.yaw),
+    sn = Math.sin(p.yaw)
+  const local = (x: number, z: number) => ({
+    x: (c * (x - p.x) - sn * (z - p.z)) * scale,
+    y: (sn * (x - p.x) + c * (z - p.z)) * scale,
+  })
+  ctx.clearRect(0, 0, 228, 228)
+  ctx.save()
+  ctx.translate(114, 114)
+  ctx.beginPath()
+  ctx.arc(0, 0, r, 0, 2 * Math.PI)
+  ctx.fillStyle = '#071218e8'
+  ctx.fill()
+  ctx.strokeStyle = '#6597a6'
+  ctx.lineWidth = 2
+  ctx.stroke()
+  ctx.clip()
+
+  // Range rings and a sparse precision grid establish distance without a sweep animation.
+  ctx.lineWidth = 1
+  ctx.strokeStyle = '#7db9c52b'
+  for (const radius of [32, 64, 98]) {
+    ctx.beginPath()
+    ctx.arc(0, 0, radius, 0, 2 * Math.PI)
+    ctx.stroke()
+  }
+  ctx.beginPath()
+  ctx.moveTo(-r, 0)
+  ctx.lineTo(r, 0)
+  ctx.moveTo(0, -r)
+  ctx.lineTo(0, r)
+  ctx.stroke()
+  ctx.save()
+  ctx.rotate(p.yaw)
+  ctx.fillStyle = '#a8c4c52b'
+  ctx.strokeStyle = '#a8c4c55c'
+  for (const b of blocks) {
+    const left = (b.x - p.x - b.w / 2) * scale,
+      top = (b.z - p.z - b.d / 2) * scale
+    ctx.fillRect(left, top, b.w * scale, b.d * scale)
+    ctx.strokeRect(left, top, b.w * scale, b.d * scale)
+  }
+  ctx.restore()
+
+  // All mission points stay identifiable, including points outside the current range.
+  // Stagger clamped markers so distant objectives on the same bearing remain legible.
+  const placed: { x: number; y: number }[] = []
+  const markerOrder = [
+    s.stage,
+    ...goals.map((_, i) => i).filter((i) => i !== s.stage),
+  ]
+  markerOrder.forEach((i) => {
+    const goal = goals[i]
+    const m = local(goal.x, goal.z),
+      length = Math.hypot(m.x, m.y),
+      edge = i === s.stage ? 94 : 86,
+      color =
+        i === s.stage
+          ? COLOR.active
+          : i < s.stage
+            ? COLOR.complete
+            : COLOR.upcoming
+    let radius = Math.min(length, edge)
+    let x = length ? (m.x / length) * radius : 0,
+      y = length ? (m.y / length) * radius : 0
+    // Only nudge out-of-range marker positions. They indicate bearing rather
+    // than a false precise distance. The primary marker remains authoritative.
+    if (length > edge && i !== s.stage) {
+      while (
+        radius > 30 &&
+        placed.some((p) => Math.hypot(p.x - x, p.y - y) < 28)
+      ) {
+        radius -= 8
+        x = (m.x / length) * radius
+        y = (m.y / length) * radius
+      }
+    }
+    placed.push({ x, y })
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.fillStyle = i === s.stage ? color : COLOR.ink
+    ctx.strokeStyle = color
+    ctx.lineWidth = i === s.stage ? 2.5 : 1.5
+    ctx.beginPath()
+    ctx.moveTo(0, -13)
+    ctx.lineTo(13, 0)
+    ctx.lineTo(0, 13)
+    ctx.lineTo(-13, 0)
+    ctx.closePath()
+    ctx.fill()
+    ctx.stroke()
+    ctx.fillStyle = i === s.stage ? COLOR.ink : color
+    ctx.font = 'bold 16px Barlow Condensed, sans-serif'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(TARGET_MARKS[i], 0, 0.5)
+    ctx.restore()
+  })
+  for (const d of contacts) {
+    const m = local(d.x, d.z)
+    if (Math.hypot(m.x, m.y) > 98) continue
+    ctx.globalAlpha = Math.min(1, (d.expires - s.time) / 0.55)
+    ctx.fillStyle = COLOR.contact
+    ctx.beginPath()
+    ctx.arc(m.x, m.y, 6, 0, 2 * Math.PI)
+    ctx.fill()
+    ctx.strokeStyle = '#071218'
+    ctx.lineWidth = 1.4
+    ctx.stroke()
+  }
+  ctx.globalAlpha = 1
+  ctx.restore()
+  // Fixed local-up player marker, distinct from every sensor contact.
+  ctx.save()
+  ctx.translate(114, 114)
+  ctx.fillStyle = '#efffff'
+  ctx.strokeStyle = COLOR.ink
+  ctx.lineWidth = 2
+  ctx.beginPath()
+  ctx.moveTo(0, -12)
+  ctx.lineTo(8, 9)
+  ctx.lineTo(0, 5)
+  ctx.lineTo(-8, 9)
+  ctx.closePath()
+  ctx.fill()
+  ctx.stroke()
+  ctx.restore()
+}
+
 export function hud(
   s: State,
   fov: number,
@@ -26,34 +221,48 @@ export function hud(
     n = s.drones.length
   const c = Math.cos(p.yaw),
     sn = Math.sin(p.yaw)
-  const a = Math.atan2(c * dx - sn * dz, -sn * dx - c * dz)
-  const target = ['Relay A', 'Relay B', 'Extraction'][s.stage]
-  html('health', '<small>VITALS</small><b>+</b> ' + Math.ceil(p.hp))
+  const bearing = (x: number, z: number) =>
+    Math.atan2(c * x - sn * z, -sn * x - c * z)
+  const a = bearing(dx, dz)
+  const target = TARGET_NAMES[s.stage]
+  const hp = Math.ceil(p.hp)
+  html(
+    'health',
+    '<small>VITALS</small><strong>' +
+      hp +
+      '</strong><span class="vital-state">' +
+      (hp < 36 ? 'CRITICAL' : hp < 100 ? 'DAMAGED' : 'STABLE') +
+      '</span>',
+  )
+  $('health').dataset.level =
+    hp < 36 ? 'critical' : hp < 100 ? 'hurt' : 'stable'
   html(
     'ammo',
-    '<small>VX-24 &nbsp; / &nbsp; AUTO</small>' +
+    '<small>VX-24 <span>AUTO</span></small><strong>' +
       String(p.ammo).padStart(2, '0') +
-      ' <b>/ 24</b>',
+      '</strong> <b>/ 24</b><span class="ammo-caption">MAGAZINE · RELOAD UNL.</span>',
   )
+  $('ammo').dataset.level = p.ammo < 6 ? 'low' : 'ready'
   html(
     'objective',
-    '<small>0' +
+    '<small>SECTOR 0' +
       (s.stage + 1) +
-      ' / 03 &nbsp; ' +
-      target.toUpperCase() +
-      '</small>' +
+      ' / 03</small><strong>' +
+      target +
+      '</strong><span class="objective-detail">' +
       (n
-        ? 'Eliminate drones  ·  ' + n
+        ? n + (n === 1 ? ' drone remaining' : ' drones remaining')
         : s.stage < 2
           ? 'Activate relay'
-          : 'Enter extraction zone'),
+          : 'Enter extraction zone') +
+      '</span>',
   )
   html(
     'notice',
     p.reload
       ? 'RELOADING'
       : !n && dist <= 2.7
-        ? (touch ? 'USE' : '[ E ]') +
+        ? (document.body.classList.contains('touch') ? 'USE' : '[ E ]') +
           (s.stage === 2 ? ' EXTRACT' : ' ACTIVATE RELAY')
         : checkpoint > 0
           ? 'CHECKPOINT SAVED'
@@ -68,7 +277,16 @@ export function hud(
       (((Math.round((-p.yaw * 180) / Math.PI) % 360) + 360) % 360) +
       '°',
   )
-  $('shade').style.opacity = String(Math.max(hurt, (35 - p.hp) / 60))
+  // An actual damage event gives immediate feedback; sustained red intensity follows hp.
+  const severity = Math.pow(clamp01((100 - p.hp) / 100), 1.55) * 0.86
+  $('shade').style.opacity = String(Math.max(hurt * 0.82, severity))
+  const arc = $('damage-direction')
+  if (lastDamage && lastDamage.expires > s.time) {
+    const angle =
+      (bearing(lastDamage.x - p.x, lastDamage.z - p.z) * 180) / Math.PI
+    arc.style.opacity = String(clamp01((lastDamage.expires - s.time) / 0.3))
+    arc.style.transform = `translate(-50%, -50%) rotate(${angle}deg)`
+  } else arc.style.opacity = '0'
   const marker = $('hit')
   marker.dataset.kind = hitKind
   marker.style.opacity = String(Math.min(1, hit * 2.6))
@@ -86,14 +304,13 @@ export function hud(
           ? 'CRITICAL'
           : '',
   )
-  // In ADS the centered 3D sight takes over; never hide the hit confirmation.
   $('reticle').style.opacity = String(Math.max(0, Math.min(1, (fov - 59) / 7)))
   const f = (innerHeight * 0.5) / Math.tan((fov * Math.PI) / 360)
   const side = Math.abs(a) > Math.PI / 2
   const x = side
     ? Math.sign(a) * innerWidth * 0.42
     : Math.max(-innerWidth * 0.42, Math.min(innerWidth * 0.42, f * Math.tan(a)))
-  $('goal').style.opacity = n ? '.52' : '1'
+  $('goal').style.opacity = n ? '.67' : '1'
   $('goal').style.left = innerWidth / 2 + x + 'px'
   $('goal').style.top =
     (side
@@ -112,46 +329,10 @@ export function hud(
                 ),
           ),
         )) + 'px'
+  $('goal').dataset.side = side ? (a < 0 ? 'left' : 'right') : ''
   html(
     'goal',
-    dist < 2.7
-      ? ''
-      : (side ? (a < 0 ? '◀ ' : '▶ ') : '') + Math.round(dist) + ' m',
+    dist < 2.7 ? '' : TARGET_MARKS[s.stage] + ' · ' + Math.round(dist) + ' m',
   )
-  ctx.clearRect(0, 0, 228, 228)
-  ctx.save()
-  ctx.translate(114, 114)
-  ctx.beginPath()
-  ctx.arc(0, 0, 110, 0, 7)
-  ctx.fillStyle = '#08161cbd'
-  ctx.fill()
-  ctx.strokeStyle = '#fff9'
-  ctx.lineWidth = 2
-  ctx.stroke()
-  ctx.clip()
-  ctx.rotate(p.yaw)
-  ctx.fillStyle = '#fff3'
-  for (const b of blocks)
-    ctx.fillRect(
-      (b.x - p.x - b.w / 2) * 5,
-      (b.z - p.z - b.d / 2) * 5,
-      b.w * 5,
-      b.d * 5,
-    )
-  for (const d of [...s.drones, g]) {
-    const x = d.x - p.x,
-      z = d.z - p.z,
-      k = Math.min(5, 98 / Math.hypot(x, z))
-    ctx.fillStyle = d === g ? '#ffdb58' : '#ff594b'
-    ctx.beginPath()
-    ctx.arc(x * k, z * k, 7, 0, 7)
-    ctx.fill()
-  }
-  ctx.restore()
-  ctx.fillStyle = 'white'
-  ctx.beginPath()
-  ctx.moveTo(114, 100)
-  ctx.lineTo(104, 125)
-  ctx.lineTo(124, 125)
-  ctx.fill()
+  drawRadar(s)
 }
