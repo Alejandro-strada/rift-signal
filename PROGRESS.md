@@ -42,3 +42,13 @@ All mission waves now use human patrols, scouts and heavy infantry. Original pro
 - Live Playwright evidence at 1440 × 810 includes [patrol](docs/infantry/patrol.png), [approach](docs/infantry/approach.png), [ADS and damage](docs/infantry/aim.png) and [Chromium extraction](docs/infantry/extraction.png). The scripted Chromium mission finished both 16-second defenses, all 20 opponents and extraction in 63.73 simulation seconds without browser errors.
 - npm test passed 24 tests including low-cover movement and body-zone regression cases. Production build passed with the existing chunk warning. Chrome smoke, sprint, dive and hit feedback checks passed. Six restart samples held 74 geometries, 26 textures, 71 materials and 30 programs. Short combat samples measured 56.6 FPS during concurrent mission testing and 60.2 FPS in isolation. No sustained frame-rate guarantee.
 - Hit zones approximate the animated silhouette. Physical devices and other browser engines were not retested for this change.
+
+## Phase 2 — Infantry HUD
+
+[Round 1 rejected](docs/phase2-audit/round1.md). [Round 2 approved](docs/phase2-audit/round2.md). The second report pairs the supplied AN-94, Target Finder and Celerium references with live captures. Improvements include a projected decimal distance marker, close-range radar label separation, compass ticks, an outlined contact, a compact unlimited-reserve readout, and five EMP charge segments with a grenade icon. The icon activates the existing pulse mechanic through the existing controls.
+
+All 24 tests and production build passed with a chunk size warning. Chrome gameplay, controller and compatibility checks passed. Seven simulated touch sizes from 320 × 568 to 1024 × 768 had no detected control and panel overlap. The referee measured 60.00 FPS, p95 16.7 ms, zero errors, 4.01 seconds to regeneration, two EMP stuns and stable resource counts across four restarts. This short sample covered the first relay. Actual touch hardware remains unverified.
+
+## Pending review criteria
+
+Phase 3 requires Celerium, Cargo and Plaza together. Hold its referee audit until Cargo is supplied. Phase 4 now compares only against the user's human-enemy art, replacing the Quadrotor reference. Inspect silhouette, bright optical eye light, warm orange muzzle flash lighting nearby smoke and crisp tracers. Await the designated enemy art and authorization before the Phase 4 review.

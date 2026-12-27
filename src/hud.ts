@@ -10,7 +10,7 @@ function updateLock(s: State, cam: PerspectiveCamera, ads: boolean) {
   const point = ads && findLock(s.enemies, cam)
   el.hidden = !point
   if (point)
-    el.style.transform = `translate(-50%, -50%) translate(${point.x * innerWidth / 2}px, ${-point.y * innerHeight / 2}px) rotate(45deg)`
+    el.style.transform = `translate(-50%, -50%) translate(${(point.x * innerWidth) / 2}px, ${(-point.y * innerHeight) / 2}px) rotate(45deg)`
 }
 
 export type HitKind = 'hit' | 'critical' | 'kill' | 'critical-kill'
@@ -20,7 +20,7 @@ const TARGET_MARKS = ['A', 'B', 'X']
 const SENSOR_RANGE = 22
 const CONTACT_DURATION = 2.4
 const COLOR = {
-  active: '#ffb348',
+  active: '#ff921f',
   upcoming: '#65def9',
   complete: '#8ce1c1',
   contact: '#ff5158',
@@ -98,7 +98,7 @@ function drawRadar(s: State) {
   ctx.translate(114, 114)
   ctx.beginPath()
   ctx.rect(-r, -r, 2 * r, 2 * r)
-  ctx.fillStyle = '#071218b8'
+  ctx.fillStyle = '#0a111cd1'
   ctx.fill()
   ctx.strokeStyle = '#bbecf888'
   ctx.lineWidth = 2
@@ -107,7 +107,7 @@ function drawRadar(s: State) {
 
   // A fixed grid keeps heading changes readable behind rotating building outlines.
   ctx.lineWidth = 1
-  ctx.strokeStyle = '#7db9c537'
+  ctx.strokeStyle = '#7db9c520'
   ctx.beginPath()
   for (let i = -84; i <= 84; i += 28) {
     ctx.moveTo(-r, i)
@@ -118,16 +118,34 @@ function drawRadar(s: State) {
   ctx.stroke()
   ctx.save()
   ctx.rotate(p.yaw)
-  ctx.fillStyle = '#a8c4c559'
-  ctx.strokeStyle = '#ddf7f9b8'
-  ctx.lineWidth = 1.8
+  ctx.fillStyle = '#acbcc87a'
+  ctx.strokeStyle = '#ddf7f9e0'
+  ctx.lineWidth = 2.1
   for (const b of blocks) {
     const left = (b.x - p.x - b.w / 2) * scale,
       top = (b.z - p.z - b.d / 2) * scale
+    ctx.globalAlpha = b.h < 2 ? 0.68 : 1
     ctx.fillRect(left, top, b.w * scale, b.d * scale)
     ctx.strokeRect(left, top, b.w * scale, b.d * scale)
   }
+  ctx.globalAlpha = 1
+  ctx.strokeStyle = '#c6e1eea8'
+  ctx.strokeRect(
+    (-16 - p.x) * scale,
+    (-30 - p.z) * scale,
+    32 * scale,
+    60 * scale,
+  )
   ctx.restore()
+  const view = ctx.createLinearGradient(0, 0, 0, -72)
+  view.addColorStop(0, '#00d8ff55')
+  view.addColorStop(1, '#00d8ff00')
+  ctx.fillStyle = view
+  ctx.beginPath()
+  ctx.moveTo(0, 0)
+  ctx.lineTo(-72, -72)
+  ctx.lineTo(72, -72)
+  ctx.fill()
 
   // All mission points stay identifiable, including points outside the current range.
   // Stagger clamped markers so distant objectives on the same bearing remain legible.
@@ -147,11 +165,18 @@ function drawRadar(s: State) {
           : i < s.stage
             ? COLOR.complete
             : COLOR.upcoming
-    let radius = Math.min(length, edge)
+    let radius = Math.max(31, Math.min(length, edge))
     let x = length ? (m.x / length) * radius : 0,
-      y = length ? (m.y / length) * radius : 0
-    // Only nudge out-of-range marker positions. They indicate bearing rather
-    // than a false precise distance. The primary marker remains authoritative.
+      y = length ? (m.y / length) * radius : -radius
+    // Preserve bearing near the player and draw a leader to the true location.
+    if (length < radius) {
+      ctx.strokeStyle = color
+      ctx.lineWidth = 1.8
+      ctx.beginPath()
+      ctx.moveTo(m.x, m.y)
+      ctx.lineTo(x, y)
+      ctx.stroke()
+    }
     if (length > edge && i !== s.stage) {
       while (
         radius > 30 &&
@@ -192,7 +217,7 @@ function drawRadar(s: State) {
     ctx.arc(m.x, m.y, 6, 0, 2 * Math.PI)
     ctx.fill()
     ctx.strokeStyle = '#071218'
-    ctx.lineWidth = 1.4
+    ctx.lineWidth = 2.5
     ctx.stroke()
   }
   ctx.globalAlpha = 1
@@ -200,8 +225,8 @@ function drawRadar(s: State) {
   // Fixed local-up player marker, distinct from every sensor contact.
   ctx.save()
   ctx.translate(114, 114)
-  ctx.fillStyle = '#00d8ff'
-  ctx.strokeStyle = COLOR.ink
+  ctx.fillStyle = '#e4fcff'
+  ctx.strokeStyle = '#00d8ff'
   ctx.lineWidth = 2
   ctx.beginPath()
   ctx.moveTo(0, -12)
@@ -249,13 +274,17 @@ export function hud(
     hp < 36 ? 'critical' : hp < 100 ? 'hurt' : 'stable'
   html(
     'ammo-info',
-    '<small>VX-24 <span>AUTO</span></small><strong>' +
+    '<small>VX-24 <span>FULL-AUTO</span></small><strong>' +
       String(p.ammo).padStart(2, '0') +
-    '</strong> <b>/ 24</b><span class="ammo-caption">UNLIMITED RESERVE</span>',
+      '</strong> <b aria-label="Unlimited reserve">/ ∞</b>',
   )
   $('ammo').dataset.level = p.ammo < 6 ? 'low' : 'ready'
   const pulse = $('pulse-status')
   const active = s.pulseTime > 0
+  $('charge').style.setProperty(
+    '--charge',
+    (s.streakReady ? 100 : s.streakCharge * 20) + '%',
+  )
   pulse.dataset.state = s.streakReady ? 'ready' : active ? 'active' : 'charging'
   const touchControls = document.body.classList.contains('touch')
   html(
@@ -266,7 +295,7 @@ export function hud(
         : 'Q / LB · READY'
       : active
         ? Math.ceil(s.pulseTime) + ' S ACTIVE'
-        : s.streakCharge + '/5 CHARGED',
+        : s.streakCharge + ' / 5',
   )
   const pulseButton = document.querySelector<HTMLButtonElement>(
     '[data-action="pulse"]',
@@ -360,38 +389,35 @@ export function hud(
   )
   $('reticle').style.opacity = String(Math.max(0, Math.min(1, (fov - 59) / 7)))
   const f = (innerHeight * 0.5) / Math.tan((fov * Math.PI) / 360)
-  const side = Math.abs(a) > Math.PI / 2
+  // Anchor the pointer to the relay cap or extraction pad in world space.
+  contact.set(g.x, s.stage === 2 ? 0.34 : 1.78, g.z).project(camera)
+  const side = contact.z > 1 || Math.abs(contact.x) > 0.84
   const x = side
-    ? Math.sign(a) * innerWidth * 0.42
-    : Math.max(-innerWidth * 0.42, Math.min(innerWidth * 0.42, f * Math.tan(a)))
-  $('goal').style.opacity = n ? '.67' : '1'
+    ? Math.sign(a || 1) * innerWidth * 0.42
+    : contact.x * innerWidth * 0.5
+  $('goal').style.opacity = n ? '.94' : '1'
   $('goal').style.left = innerWidth / 2 + x + 'px'
-  let top =
-    (side
-      ? innerHeight * 0.46
-      : Math.min(
-          innerHeight * 0.78,
-          Math.max(
-            innerHeight * 0.23,
-            innerHeight / 2 +
-              f *
-                Math.tan(
-                  Math.max(
-                    -1,
-                    Math.min(1, p.pitch - Math.atan2(2.8 - p.y, dist)),
-                  ),
-                ),
-          ),
-        ))
+  const clearance = Math.max(20, Math.min(34, innerHeight * 0.033)) * 0.5 + 20
+  let top = side
+    ? innerHeight * 0.46
+    : Math.min(
+        innerHeight * 0.78,
+        Math.max(
+          innerHeight * 0.18,
+          (1 - contact.y) * innerHeight * 0.5 - clearance,
+        ),
+      )
   // Lift the label above an enemy crossing its bearing, retaining horizontal guidance.
   if (!side) {
     for (const enemy of s.enemies) {
       contact.copy(enemy).project(camera)
       if (contact.z < -1 || contact.z > 1) continue
-      const radius = f / Math.max(1, camera.position.distanceTo(enemy))
-      const y = (1 - contact.y) * innerHeight / 2
-      if (Math.abs(contact.x * innerWidth / 2 - x) < radius + 40 &&
-          Math.abs(top - y) < radius + 24)
+      const radius = (0.36 * f) / Math.max(1, camera.position.distanceTo(enemy))
+      const y = ((1 - contact.y) * innerHeight) / 2
+      if (
+        Math.abs((contact.x * innerWidth) / 2 - x) < radius + 40 &&
+        Math.abs(top - y) < radius + 24
+      )
         top = Math.max(innerHeight * 0.23, y - radius - 24)
     }
   }
@@ -399,7 +425,9 @@ export function hud(
   $('goal').dataset.side = side ? (a < 0 ? 'left' : 'right') : ''
   html(
     'goal',
-    dist < 2.7 ? '' : TARGET_MARKS[s.stage] + ' · ' + Math.round(dist) + ' m',
+    dist < 2.7
+      ? ''
+      : '<span>' + TARGET_MARKS[s.stage] + '</span> ' + dist.toFixed(1) + 'm',
   )
   drawRadar(s)
 }
