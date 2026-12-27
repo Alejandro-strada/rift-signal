@@ -1,8 +1,5 @@
 import {
   DataTexture,
-  AdditiveBlending,
-  Sprite,
-  SpriteMaterial,
   Group,
   LinearFilter,
   LinearMipmapLinearFilter,
@@ -50,47 +47,17 @@ function finishTile(woven: boolean) {
   return tile
 }
 
-// A small, depth-tested optical halo keeps the sensor visible against sunlit sand.
-function sensorHalo() {
-  const size = 64
-  const data = new Uint8Array(size * size * 4)
-  for (let i = 0; i < size * size; i++) {
-    const d = Math.hypot((i % size) - 31.5, Math.floor(i / size) - 31.5) / 32
-    data.set([255, 24, 4, Math.round(236 * Math.max(0, 1 - d) ** 2)], i * 4)
-  }
-  const map = new DataTexture(data, size, size)
-  map.magFilter = map.minFilter = LinearFilter
-  map.needsUpdate = true
-  const glow = new Sprite(
-    new SpriteMaterial({
-      map,
-      blending: AdditiveBlending,
-      depthWrite: false,
-      toneMapped: false,
-    }),
-  )
-  glow.position.set(0, 0, 0.45)
-  glow.scale.setScalar(1.13)
-  return glow
-}
-
-export async function models(): Promise<{ gun: Group; drone: Group }> {
-  const loader = new GLTFLoader()
-  const [weapon, enemy] = await Promise.all(
-    ['pulse', 'warden'].map((name) => loader.loadAsync(`./models/${name}.glb`)),
-  )
+export async function models(): Promise<{ gun: Group }> {
+  const weapon = await new GLTFLoader().loadAsync('./models/pulse.glb')
   const paint = finishTile(false)
   const fabric = finishTile(true)
   weapon.scene.traverse((child) => {
     if (!(child instanceof Mesh) || child.material.emissive.getHex()) return
     const material = child.material
-    const woven = material.name === 'Ballistic weave' || material.name === 'Wrist binding'
+    const woven =
+      material.name === 'Ballistic weave' || material.name === 'Wrist binding'
     material.map = material.bumpMap = woven ? fabric : paint
     material.bumpScale = woven ? 0.0004 : 0.00015
   })
-  enemy.scene.traverse((child) => {
-    if (child instanceof Mesh) child.castShadow = child.receiveShadow = true
-  })
-  enemy.scene.add(sensorHalo())
-  return { gun: weapon.scene, drone: enemy.scene }
+  return { gun: weapon.scene }
 }

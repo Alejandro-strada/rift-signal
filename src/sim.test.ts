@@ -32,8 +32,8 @@ test('sprint, crouch, jump and settle', () => {
 })
 test('solid walls block movement and shots in both directions', () => {
   const s = create(1)
-  s.drones.splice(1)
-  Object.assign(s.drones[0], { x: 0, y: 1.65, z: 0 })
+  s.enemies.splice(1)
+  Object.assign(s.enemies[0], { x: 0, y: 1.65, z: 0 })
   s.player.z = 7
   advance(s, { forward: 1, fire: true }, 45)
   expect(s.player.z).toBeGreaterThan(6.3)
@@ -44,7 +44,7 @@ test('solid walls block movement and shots in both directions', () => {
 })
 test('empty magazine forces reload', () => {
   const s = create(0)
-  s.drones = []
+  s.enemies = []
   advance(s, { fire: true }, 145)
   expect(s.player.ammo).toBe(0)
   expect(s.player.reload).toBeGreaterThan(0)
@@ -67,7 +67,7 @@ test('relay requires clearance, proximity and explicit interaction', () => {
   Object.assign(s.player, { x: -6, z: 11.5 })
   advance(s, { use: true })
   expect(s.relayActive).toBe(false)
-  s.drones = []
+  s.enemies = []
   advance(s, {})
   expect(s.relayActive).toBe(false)
   Object.assign(s.player, { x: 0, z: 26 })
@@ -78,30 +78,30 @@ test('relay requires clearance, proximity and explicit interaction', () => {
   expect(s.stage).toBe(0)
   expect(s.relayActive).toBe(true)
   expect(s.relayTime).toBe(16)
-  expect(s.drones).toHaveLength(2)
+  expect(s.enemies).toHaveLength(2)
   expect(s.events.some((e) => e.kind === 'relay-start')).toBe(true)
-  expect(s.drones.map((d) => [d.kind, d.hp])).toEqual([
+  expect(s.enemies.map((d) => [d.kind, d.hp])).toEqual([
     ['scout', 2],
     ['heavy', 5],
   ])
-  s.drones = []
+  s.enemies = []
   advance(s, {}, 481)
   expect(s.relayActive).toBe(true)
-  expect(s.drones).toHaveLength(2)
-  expect(s.drones.map((d) => d.kind)).toEqual(['heavy', 'scout'])
+  expect(s.enemies).toHaveLength(2)
+  expect(s.enemies.map((d) => d.kind)).toEqual(['heavy', 'scout'])
   // A completed timer alone cannot advance the stage; live defenders must clear.
   advance(s, {}, 480)
   expect(s.relayTime).toBe(0)
   expect(s.stage).toBe(0)
   expect(s.relayActive).toBe(true)
-  s.drones = []
+  s.enemies = []
   advance(s, {})
   expect(s.stage).toBe(1)
   expect(s.relayActive).toBe(false)
   expect(s.events.some((e) => e.kind === 'use')).toBe(true)
   const t = retry(s)
   expect(t.stage).toBe(1)
-  expect(t.drones.length).toBe(4)
+  expect(t.enemies.length).toBe(4)
   expect(t.player.hp).toBe(100)
   expect(t.kills).toBe(7)
 })
@@ -128,7 +128,7 @@ test('complete all waves and extract using only player commands and camera input
   const s = create(1)
   const p = s.player
   const act = (i: number) => {
-    const d = s.drones[Math.floor(i / 30) % s.drones.length]
+    const d = s.enemies[Math.floor(i / 30) % s.enemies.length]
     if (!d) {
       advance(s, {})
       return
@@ -138,9 +138,9 @@ test('complete all waves and extract using only player commands and camera input
     advance(s, { fire: true, pulse: s.streakReady })
   }
   for (const [stage, path] of paths.entries()) {
-    for (let i = 0; i < 1500 && s.drones.length && s.status === 'playing'; i++)
+    for (let i = 0; i < 1500 && s.enemies.length && s.status === 'playing'; i++)
       act(i)
-    expect(s.drones.length, 'clear stage ' + stage).toBe(0)
+    expect(s.enemies.length, 'clear stage ' + stage).toBe(0)
     expect(s.status).toBe('playing')
     advance(s, { use: true })
     expect(s.stage).toBe(stage)
@@ -162,7 +162,7 @@ test('complete all waves and extract using only player commands and camera input
         i < 3000 && s.relayActive && s.status === 'playing';
         i++
       ) {
-        expect(s.drones.length).toBeLessThanOrEqual(5)
+        expect(s.enemies.length).toBeLessThanOrEqual(5)
         act(i)
       }
       expect(s.stage, 'completed restoration ' + stage).toBe(stage + 1)
@@ -175,7 +175,7 @@ test('complete all waves and extract using only player commands and camera input
 })
 test('jump onto low cover and fall back to the ground', () => {
   const s = create(1)
-  s.drones = []
+  s.enemies = []
   Object.assign(s.player, { x: -5, z: 20.5 })
   advance(s, { forward: 1, jump: true }, 34)
   advance(s, {}, 30)
@@ -186,34 +186,34 @@ test('jump onto low cover and fall back to the ground', () => {
 test('sprinting can dodge a locked shot and health regenerates after combat', () => {
   const s = create(1),
     t = create(1)
-  s.drones.splice(1)
-  t.drones.splice(1)
+  s.enemies.splice(1)
+  t.enemies.splice(1)
   advance(s, {}, 97)
   advance(t, {}, 97)
   advance(s, { right: 1, sprint: true }, 20)
   advance(t, {}, 20)
   expect(s.player.hp).toBe(100)
   expect(t.player.hp).toBeLessThan(100)
-  t.drones = []
+  t.enemies = []
   advance(t, {}, 310)
   expect(t.player.hp).toBe(100)
 })
 test('an oblique shot only hits the first target', () => {
   const s = create(1)
-  s.drones.splice(2)
-  Object.assign(s.drones[0], { x: -1, y: 2.65, z: 24 })
-  Object.assign(s.drones[1], { x: -2, y: 3.65, z: 22 })
+  s.enemies.splice(2)
+  Object.assign(s.enemies[0], { x: -1, y: 2.65, z: 24 })
+  Object.assign(s.enemies[1], { x: -2, y: 3.65, z: 22 })
   s.player.yaw = Math.atan2(1, 2)
   s.player.pitch = Math.atan2(1, Math.sqrt(5))
   advance(s, { fire: true })
-  expect(s.drones[0].hp).toBe(3)
-  expect(s.drones[1].hp).toBe(4)
+  expect(s.enemies[0].hp).toBe(3)
+  expect(s.enemies[1].hp).toBe(4)
   expect(s.events.map((e) => e.kind)).toEqual(['fire', 'hit'])
 })
 
 test('sprint posture only applies while moving and cancels virtual reload', () => {
   const s = create(1)
-  s.drones = []
+  s.enemies = []
   advance(s, { sprint: true })
   expect(s.player.sprinting).toBe(false)
   advance(s, { fire: true })
@@ -232,7 +232,7 @@ test('sprint posture only applies while moving and cancels virtual reload', () =
 
 test('sprint to crouch triggers a bounded dive using normal collision', () => {
   const s = create(1)
-  s.drones = []
+  s.enemies = []
   Object.assign(s.player, { x: 0, z: 8.5 })
   advance(s, { forward: 1, sprint: true }, 12)
   expect(s.player.sprinting).toBe(true)
@@ -250,13 +250,13 @@ test('sprint to crouch triggers a bounded dive using normal collision', () => {
   expect(s.player.y).toBeCloseTo(1)
 })
 
-test('drone core hits signal precision without changing normal hit count', () => {
-  function fireAtCore(difficulty: number) {
+test('helmet hits signal precision without changing normal hit count', () => {
+  function fireAtHelmet(difficulty: number) {
     const s = create(difficulty)
-    s.drones.splice(1)
+    s.enemies.splice(1)
     const hitEvents = []
-    for (let n = 0; n < 140 && s.drones.length; n++) {
-      const d = s.drones[0],
+    for (let n = 0; n < 140 && s.enemies.length; n++) {
+      const d = s.enemies[0],
         p = s.player
       p.yaw = Math.atan2(p.x - d.x, p.z - d.z)
       p.pitch = Math.atan2(d.y - p.y, Math.hypot(d.x - p.x, d.z - p.z))
@@ -268,35 +268,36 @@ test('drone core hits signal precision without changing normal hit count', () =>
     return hitEvents
   }
   for (const difficulty of [0, 1, 2]) {
-    const events = fireAtCore(difficulty)
+    const events = fireAtHelmet(difficulty)
     expect(events).toHaveLength(3 + difficulty)
     expect(events.every((e) => e.critical)).toBe(true)
     expect(events.at(-1)?.kind).toBe('kill')
   }
   const s = create(1)
-  s.drones.splice(1)
-  Object.assign(s.drones[0], { x: 0.45, y: 1.65, z: 23 })
+  s.enemies.splice(1)
+  Object.assign(s.enemies[0], { x: 0.18, y: 1.65, z: 23 })
+  s.player.pitch = Math.atan2(-0.4, 3)
   advance(s, { fire: true })
   expect(s.events.find((e) => e.kind === 'hit')?.critical).toBe(false)
 })
 
-test('pulse is earned by five defeats and stuns only nearby drones', () => {
+test('pulse is earned by five defeats and stuns only nearby enemies', () => {
   const s = create(0)
-  // Keep a template standard drone, then exercise the ordinary damage/defeat event
+  // Keep a template standard enemy, then exercise the ordinary damage/defeat event
   // five times without skipping the ability charge logic.
-  const template = { ...s.drones[0] }
-  s.drones = []
+  const template = { ...s.enemies[0] }
+  s.enemies = []
   for (let i = 0; i < 5; i++) {
-    s.drones.push({ ...template, id: i, hp: 1, x: 0, z: 23, y: 1.65 })
+    s.enemies.push({ ...template, id: i, hp: 1, x: 0, z: 23, y: 1.65 })
     advance(s, { fire: true })
     expect(s.kills).toBe(i + 1)
     expect(s.streakReady).toBe(i === 4)
     advance(s, {}, 8)
   }
-  s.drones.push({ ...template, id: 10, x: 2, z: 20, y: 2.42 })
-  s.drones.push({ ...template, id: 11, x: 0, z: -10, y: 2.42 })
-  const near = s.drones[0],
-    far = s.drones[1]
+  s.enemies.push({ ...template, id: 10, x: 2, z: 20, y: 2.42 })
+  s.enemies.push({ ...template, id: 11, x: 0, z: -10, y: 2.42 })
+  const near = s.enemies[0],
+    far = s.enemies[1]
   advance(s, { pulse: true })
   expect(s.streakReady).toBe(false)
   expect(s.pulseTime).toBe(3)
@@ -316,31 +317,31 @@ test('pulse is earned by five defeats and stuns only nearby drones', () => {
 test('retry resets unfinished restoration and keeps checkpoint progress', () => {
   const s = create(0)
   Object.assign(s.player, { x: -6, z: 11.5 })
-  s.drones = []
+  s.enemies = []
   advance(s, { use: true })
-  s.drones = []
+  s.enemies = []
   advance(s, {}, 481)
   expect(s.relayTime).toBeLessThan(8)
   const before = retry(s)
   expect(before.stage).toBe(0)
   expect(before.relayActive).toBe(false)
   expect(before.relayTime).toBe(0)
-  expect(before.drones).toHaveLength(3)
-  s.drones = []
+  expect(before.enemies).toHaveLength(3)
+  s.enemies = []
   advance(s, {}, 481)
   expect(s.stage).toBe(1)
   const checkpoint = retry(s)
   expect(checkpoint.stage).toBe(1)
   expect(checkpoint.kills).toBe(7)
   expect(checkpoint.relayTime).toBe(0)
-  expect(checkpoint.drones).toHaveLength(4)
+  expect(checkpoint.enemies).toHaveLength(4)
 })
 
 test('checkpoint restores the earned pulse charge without carrying an active effect', () => {
   const s = create(0)
   function clearWave() {
-    for (let shot = 0; shot < 10 && s.drones.length; shot++) {
-      Object.assign(s.drones[0], {
+    for (let shot = 0; shot < 10 && s.enemies.length; shot++) {
+      Object.assign(s.enemies[0], {
         x: s.player.x,
         y: s.player.y,
         z: s.player.z - 2,
@@ -358,7 +359,7 @@ test('checkpoint restores the earned pulse charge without carrying an active eff
   advance(s, { use: true })
   clearWave()
   expect(s.streakReady).toBe(true)
-  while (!s.drones.length) advance(s, {})
+  while (!s.enemies.length) advance(s, {})
   clearWave()
   while (s.relayActive) advance(s, {})
   expect(s.stage).toBe(1)
@@ -371,16 +372,16 @@ test('checkpoint restores the earned pulse charge without carrying an active eff
   expect(checkpoint.kills).toBe(7)
   expect(checkpoint.streakReady).toBe(true)
   expect(checkpoint.pulseTime).toBe(0)
-  expect(checkpoint.drones.every((d) => !d.stunned)).toBe(true)
+  expect(checkpoint.enemies.every((d) => !d.stunned)).toBe(true)
 })
 
 test('holding pulse while earning charge cannot activate it without a fresh press', () => {
   const s = create(0)
-  const template = { ...s.drones[0] }
-  s.drones = []
+  const template = { ...s.enemies[0] }
+  s.enemies = []
   advance(s, { pulse: true })
   for (let i = 0; i < 5; i++) {
-    s.drones.push({ ...template, id: i, hp: 1, x: 0, z: 23, y: 1.65 })
+    s.enemies.push({ ...template, id: i, hp: 1, x: 0, z: 23, y: 1.65 })
     advance(s, { fire: true, pulse: true })
     expect(s.events.some((e) => e.kind === 'pulse')).toBe(false)
     advance(s, { pulse: true }, 8)
@@ -394,4 +395,38 @@ test('holding pulse while earning charge cannot activate it without a fresh pres
   expect(s.events.some((e) => e.kind === 'pulse')).toBe(true)
   advance(s, { pulse: true })
   expect(s.events.some((e) => e.kind === 'pulse')).toBe(false)
+})
+
+test('infantry walk around low crates at constant eye height', () => {
+  const s = create(0)
+  s.enemies.splice(1)
+  const enemy = s.enemies[0]
+  Object.assign(enemy, { x: -5, z: 15 })
+  Object.assign(s.player, { x: -5, z: 28 })
+  for (let i = 0; i < 300; i++) {
+    advance(s, {})
+    expect(enemy.y).toBe(1.65)
+    const dx = Math.max(0, Math.abs(enemy.x + 5) - 1.5)
+    const dz = Math.max(0, Math.abs(enemy.z - 18) - 1)
+    expect(Math.hypot(dx, dz)).toBeGreaterThanOrEqual(0.339)
+  }
+  expect(enemy.z).toBeGreaterThan(19)
+})
+
+test('helmet, vest and leg impacts respect the visible silhouette and low cover', () => {
+  function shoot(height: number, offset = 0, cover = false) {
+    const s = create(1)
+    s.enemies.splice(1)
+    const x = cover ? -5 : 0
+    Object.assign(s.enemies[0], { x: x + offset, z: 16 })
+    Object.assign(s.player, { x, z: 22, pitch: Math.atan2(height - 1.65, 6) })
+    advance(s, { fire: true })
+    return s.events.find((e) => e.kind === 'hit')
+  }
+  expect(shoot(1.65, 0, true)?.critical).toBe(true)
+  expect(shoot(1.2)?.critical).toBe(false)
+  expect(shoot(0.5)?.pos.y).toBeLessThan(0.6)
+  expect(shoot(0.5, 0, true)).toBeUndefined()
+  expect(shoot(1.65, 0.4)).toBeUndefined()
+  expect(shoot(2.1)).toBeUndefined()
 })

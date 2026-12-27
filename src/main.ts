@@ -130,7 +130,7 @@ function guide() {
         ['Sprint / crouch', 'Shift / C'],
         ['Jump / reload', 'Space / R'],
         ['Use relay / extract', 'E'],
-        ['EMP pulse', 'Q · after 5 drones'],
+        ['EMP pulse', 'Q · after 5 enemies'],
         ['Pause', 'Esc / P'],
         [
           'Gamepad',
@@ -143,7 +143,7 @@ function guide() {
       ]
         .map(([a, b]) => '<dt>' + a + '</dt><dd>' + b + '</dd>')
         .join('') +
-      '</dl><p>Red radar contacts indicate recent drone fire, not live tracking. Follow amber objective markers. Clear each sector, activate the relay, and defend it through restoration. Five drone defeats charge a short EMP pulse. Take cover for four seconds to recover.</p>',
+      '</dl><p>Red radar contacts indicate recent enemy fire, not live tracking. Follow amber objective markers. Clear each sector, activate the relay, and defend it through restoration. Five enemy defeats charge a short EMP pulse. Take cover for four seconds to recover.</p>',
     { Back: close },
     close,
   )
@@ -226,7 +226,7 @@ function finish() {
         : 'Your checkpoint is secure.') +
       '<br>' +
       state.kills +
-      ' drones down &nbsp; / &nbsp; ' +
+      ' enemies down &nbsp; / &nbsp; ' +
       Math.floor(state.time) +
       ' seconds</p>',
     won
@@ -285,7 +285,7 @@ function frame(now: number) {
         if (e.kind === 'damage') hurt = 0.93
         if (e.kind === 'kill' || e.kind === 'hit') {
           // Give defeat confirmation time to read even if the player immediately
-          // hits another drone. All events remain cosmetic and time based.
+          // hits another enemy. All events remain cosmetic and time based.
           if (e.kind === 'kill' || !hitKind.includes('kill') || hit < 0.35) {
             hitKind =
               e.kind === 'kill'
@@ -310,7 +310,7 @@ function frame(now: number) {
       o.quality ? 1 : res,
     )
     hud(state, camera, hit, hitKind, hurt, checkpoint)
-    music(state.stage, state.drones.length, state.player.reload)
+    music(state.stage, state.enemies.length, state.player.reload)
     if (state.status !== 'playing') finish()
   }
   requestAnimationFrame(frame)

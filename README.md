@@ -2,7 +2,7 @@
 
 [Play the currently published Kestrel Station release](https://alejandro-strada.github.io/rift-signal/) · The overhaul on this development branch is not yet published.
 
-A single-player browser FPS set in a canyon relay station. Clear each sector of fictional Wardens, approach the amber relay marker, and activate the console. Defend the 16-second restorations against Scout and Heavy reinforcement waves, then reach extraction after both relays are restored. Recent enemy fire appears temporarily on the radar. Earn one virtual EMP pulse after five drone defeats; activate it when ready. After four seconds without damage your health begins to recover.
+A single-player browser FPS set in a canyon relay station. Clear each sector of hostile infantry, approach the amber relay marker, and activate the console. Defend the 16-second restorations against Scout and Heavy reinforcement waves, then reach extraction after both relays are restored. Recent enemy fire appears temporarily on the radar. Earn one virtual EMP pulse after five enemy defeats; activate it when ready. After four seconds without damage your health begins to recover.
 
 | Action | Desktop | Standard controller |
 |---|---|---|

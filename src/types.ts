@@ -11,7 +11,7 @@ export type Input = {
   use: boolean
   pulse?: boolean
 }
-export type Drone = Vec & {
+export type Enemy = Vec & {
   hp: number
   id: number
   kind?: 'standard' | 'scout' | 'heavy'
@@ -35,6 +35,7 @@ export type EventFX = {
     | 'pulse'
   pos: Vec
   end?: Vec
+  enemyId?: number
   critical?: boolean
 }
 export type State = {
@@ -47,7 +48,7 @@ export type State = {
     sprinting: boolean
     diving: boolean
   }
-  drones: Drone[]
+  enemies: Enemy[]
   stage: number
   time: number
   kills: number

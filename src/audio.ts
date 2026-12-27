@@ -348,13 +348,14 @@ export function scheduleEffect(
       burst(4700, 0.045, 0.18, 0.045, 1.6)
       break
     case 'enemy':
-      tone(1100 * pitch, 106, 0.39, 0.3, 0, 'triangle')
-      burst(1350, 0.29, 0.32)
+      burst(2350, 0.08, 0.36)
+      tone(158 * pitch, 58, 0.16, 0.32)
+      burst(420, 0.19, 0.28)
       break
     case 'kill':
-      // A ruptured electronic unit: low metallic bloom plus clear confirmation.
-      burst(520, 0.65, 0.83)
-      tone(179 * pitch, 37, 0.49, 0.58)
+      // Short gear impact followed by the confirmation cue.
+      burst(520, 0.18, 0.36)
+      tone(130 * pitch, 50, 0.19, 0.24)
       tone(1190, 460, 0.12, 0.22, 0.018, 'triangle')
       tone(960, 1470, 0.12, 0.14, 0.092, 'triangle')
       if (e.critical) tone(2090, 1580, 0.13, 0.15, 0.024)

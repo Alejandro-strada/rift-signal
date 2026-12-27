@@ -76,16 +76,16 @@ try {
                   stage: s.stage,
                   status: s.status,
                   player: s.player,
-                  remaining: s.drones.length,
+                  remaining: s.enemies.length,
                 }),
             )
           }
           return s
         }
         // Rotate targets periodically so enemies in cover can approach.
-        while (check().drones.length) {
-          const { drones, time, player: p } = check()
-          const d = drones[Math.floor(time * 2) % drones.length]
+        while (check().enemies.length) {
+          const { enemies, time, player: p } = check()
+          const d = enemies[Math.floor(time * 2) % enemies.length]
           const yaw = Math.atan2(p.x - d.x, p.z - d.z)
           const pitch = Math.atan2(d.y - p.y, Math.hypot(p.x - d.x, p.z - d.z))
           pilot.drive({ fire: true, aim: stage === 0 }, yaw, pitch)
@@ -140,12 +140,12 @@ try {
                 JSON.stringify({
                   stage: s.stage,
                   hp: p.hp,
-                  enemies: s.drones.length,
+                  enemies: s.enemies.length,
                   time: s.relayTime,
                 }),
             )
           }
-          const d = s.drones[Math.floor(s.time * 2) % s.drones.length]
+          const d = s.enemies[Math.floor(s.time * 2) % s.enemies.length]
           if (d) {
             sawReinforcements = true
             const launchPulse =

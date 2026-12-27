@@ -17,8 +17,8 @@ try {
       const pilot = window.pilot
       const until = performance.now() + 1200
       while (performance.now() < until) {
-        const { player: p, drones } = pilot.state()
-        const d = drones[0]
+        const { player: p, enemies } = pilot.state()
+        const d = enemies[0]
         if (d)
           pilot.drive(
             { aim: true, fire: true },

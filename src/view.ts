@@ -1,3 +1,4 @@
+import { infantry } from './infantry'
 import * as T from 'three'
 import { models } from './models'
 import { world } from './world'
@@ -122,7 +123,7 @@ export async function view(canvas: HTMLCanvasElement) {
   const smokeTexture = glowMap(true)
   const update = world(scene, blocks),
     relays = terminals(scene, glowTexture)
-  const { gun, drone } = await load
+  const { gun } = await load
   const motion = viewMotion()
   // Original fictional optical frame already exists in pulse.glb. The red dot is
   // drawn inside its unobstructed center and never changes the simulation ray.
@@ -141,70 +142,7 @@ export async function view(canvas: HTMLCanvasElement) {
   reticle.add(opticHalo)
   reticle.visible = false
   gun.add(reticle)
-  // The shared original drone and its central virtual hit volume remain the
-  // same size. Variant identifiers are small add-on forms inside that volume.
-  const scoutFin = new T.ConeGeometry(0.13, 0.35, 3)
-  const scoutTrim = new T.MeshStandardMaterial({
-    color: 0x7aa8bb,
-    metalness: 0.47,
-    roughness: 0.41,
-  })
-  const heavyPlate = new T.BoxGeometry(0.49, 0.18, 0.32)
-  const heavySide = new T.BoxGeometry(0.22, 0.16, 0.32)
-  const heavyTrim = new T.MeshStandardMaterial({
-    color: 0xc8a464,
-    metalness: 0.52,
-    roughness: 0.42,
-  })
-  const stunGeometry = new T.TorusGeometry(0.4, 0.016, 5, 24)
-  const stunMaterial = glow(0x73fff5)
-  const bots = Array.from({ length: 5 }, () => {
-    const node = drone.clone()
-    // A GLTF clone shares materials. Clone its paint accents once per slot,
-    // so a variant cannot recolor another drone (or the source model).
-    const accent = new Map<T.MeshStandardMaterial, T.MeshStandardMaterial>()
-    node.traverse((part) => {
-      if (
-        part instanceof T.Mesh &&
-        part.material instanceof T.MeshStandardMaterial &&
-        part.material.name === 'Rescue'
-      ) {
-        const original = part.material
-        if (!accent.has(original)) accent.set(original, original.clone())
-        part.material = accent.get(original)!
-      }
-    })
-    const scout = new T.Group(),
-      heavy = new T.Group()
-    for (const sign of [-1, 1]) {
-      const fin = new T.Mesh(scoutFin, scoutTrim)
-      fin.position.set(sign * 0.38, 0.37, -0.08)
-      fin.rotation.z = -sign * 0.33
-      scout.add(fin)
-      const side = new T.Mesh(heavySide, heavyTrim)
-      side.position.set(sign * 0.43, 0.29, 0.08)
-      heavy.add(side)
-    }
-    const plate = new T.Mesh(heavyPlate, heavyTrim)
-    plate.position.set(0, 0.43, -0.02)
-    heavy.add(plate)
-    for (const part of [...scout.children, ...heavy.children]) {
-      if (part instanceof T.Mesh) part.castShadow = part.receiveShadow = true
-    }
-    scout.visible = heavy.visible = false
-    const lens = node.children.find((c) => c instanceof T.Sprite) as T.Sprite
-    lens.material = lens.material.clone()
-    const stun = new T.Mesh(stunGeometry, stunMaterial)
-    stun.position.z = 0.45
-    stun.visible = false
-    const stunGlow = lightHalo(glowTexture, 0x58ffe9, 0.65)
-    stunGlow.position.z = 0.46
-    stunGlow.scale.setScalar(1.05)
-    stunGlow.visible = false
-    node.add(scout, heavy, stun, stunGlow)
-    scene.add(node)
-    return { node, lens, scout, heavy, stun, stunGlow, accent, kind: '' }
-  })
+  const soldiers = infantry(scene, glowTexture)
   const pulseRingMaterial = new T.MeshBasicMaterial({
     color: 0x70fff0,
     transparent: true,
@@ -236,20 +174,6 @@ export async function view(canvas: HTMLCanvasElement) {
   }
   shutter.frustumCulled = false
   gun.add(shutter)
-  const pulse = new T.Sprite(bots[0].lens.material.clone())
-  pulse.visible = false
-  scene.add(pulse)
-  const debris = new T.InstancedMesh(
-    new T.DodecahedronGeometry(0.12),
-    new T.MeshStandardMaterial({ color: 0x4a3930 }),
-    18,
-  )
-  debris.frustumCulled = false
-  scene.add(debris)
-  const bits = Array.from({ length: 18 }, () => ({ v: new V(), p: new V() }))
-  const hurtAt = new V()
-  let burst = 0,
-    flinch = 0
   const sun = new T.DirectionalLight(0xffecd1, 2.7)
   sun.position.set(-3, 5, -2)
   hands.environment = scene.environment
@@ -398,18 +322,13 @@ export async function view(canvas: HTMLCanvasElement) {
     }
     if (e.kind === 'hit' || e.kind === 'kill' || e.kind === 'impact')
       finishTrace(e.pos)
-    if (e.kind === 'hit') {
-      flinch = 0.16
-      hurtAt.copy(e.pos)
-    }
+    soldiers.event(e)
     if (e.kind === 'kill') {
-      burst = 1
-      pulse.position.copy(e.pos)
-      for (let i = 0; i < 3 + Math.max(0, q); i++) {
+      for (let i = 0; i < 2; i++) {
         const puff = smoke[smokeIndex++ % smoke.length]
         puff.age = 0
         puff.lifetime = 0.72 + Math.random() * 0.38
-        puff.sprite.position.copy(e.pos)
+        puff.sprite.position.set(e.pos.x,0.09,e.pos.z)
         puff.sprite.position.x += (Math.random() - 0.5) * 0.35
         puff.sprite.position.z += (Math.random() - 0.5) * 0.35
         puff.drift.set(
@@ -418,14 +337,10 @@ export async function view(canvas: HTMLCanvasElement) {
           (Math.random() - 0.5) * 0.7,
         )
       }
-      for (const bit of bits) {
-        bit.p.copy(e.pos)
-        bit.v.randomDirection().multiplyScalar(2 + Math.random() * 4)
-        bit.v.y += 1
-      }
     }
     if (e.kind === 'enemy') {
       enemyStart.copy(e.pos)
+      soldiers.muzzle(e.enemyId,enemyStart)
       enemyEnd.copy(e.end ?? p)
       ray.position.lerpVectors(enemyStart, enemyEnd, 0.5)
       ray.scale.y = enemyStart.distanceTo(enemyEnd)
@@ -437,7 +352,7 @@ export async function view(canvas: HTMLCanvasElement) {
     }
     if (['kill', 'hit', 'impact'].includes(e.kind)) {
       const boom = e.kind === 'kill'
-      for (let i = 0; i < (boom ? 18 : 3) * (q + 1); i++) {
+      for (let i = 0; i < (boom ? 5 : 3) * (q + 1); i++) {
         const s = pool[next++ % pool.length]
         s.p.copy(e.pos)
         s.v.randomDirection().multiplyScalar(Math.random() * 7 + 2)
@@ -494,42 +409,7 @@ export async function view(canvas: HTMLCanvasElement) {
           ? 0.58
           : 0.28
     })
-    bots.forEach((bot, i) => {
-      const d = s.drones[i],
-        m = bot.node
-      m.visible = !!d
-      if (d) {
-        m.position.copy(d)
-        const kind = d.kind ?? 'standard'
-        if (bot.kind !== kind) {
-          bot.kind = kind
-          bot.scout.visible = kind === 'scout'
-          bot.heavy.visible = kind === 'heavy'
-          const paint =
-            kind === 'scout' ? 0x6d9dae : kind === 'heavy' ? 0xc9a25a : 0xed5114
-          for (const material of bot.accent.values())
-            material.color.setHex(paint)
-        }
-        const stunned = (d.stunned ?? 0) > 0
-        bot.lens.visible = !stunned
-        bot.lens.scale.setScalar(d.lock ? 2.3 : 1.13)
-        bot.stun.visible = bot.stunGlow.visible = stunned
-        bot.stunGlow.material.opacity = reduced
-          ? 0.5
-          : 0.5 + 0.12 * Math.sin(t * 8 + i)
-        const recoil =
-          m.position.distanceToSquared(hurtAt) < 0.7 ? flinch * 2 : 0
-        m.rotation.set(
-          recoil + (stunned ? 0 : 0.04 * Math.sin(t * 4 + i)),
-          Math.atan2(p.x - d.x, p.z - d.z),
-          stunned
-            ? 0
-            : Math.sin(t * 3 + i) *
-                (kind === 'scout' ? 0.15 : kind === 'heavy' ? 0.06 : 0.105),
-          'YXZ',
-        )
-      }
-    })
+    soldiers.update(s, dt, reduced)
     pulseRing.visible = pulseAge < 0.8
     if (pulseRing.visible) {
       const phase = Math.min(1, pulseAge / 0.58)
@@ -542,28 +422,6 @@ export async function view(canvas: HTMLCanvasElement) {
     }
     shutter.count =
       6 - Math.ceil(p.reload ? 6 * (1 - p.reload / 1.35) : p.ammo / 4)
-    flinch = Math.max(0, flinch - dt)
-    burst = Math.max(0, burst - dt)
-    pulse.visible = burst > 0.68
-    pulse.scale.setScalar(2 + (1 - burst) * 14)
-    pulse.material.opacity = Math.max(0, (burst - 0.68) * 3)
-    debris.count = 0
-    if (burst > 0)
-      for (const bit of bits) {
-        bit.v.y -= dt * 17
-        bit.p.addScaledVector(bit.v, dt)
-        if (bit.p.y < 0.06) {
-          bit.p.y = 0.06
-          bit.v.y *= -0.36
-          bit.v.multiplyScalar(0.7)
-        }
-        dummy.position.copy(bit.p)
-        dummy.rotation.set(bit.v.x + burst * 8, bit.v.z + burst * 11, burst * 4)
-        dummy.scale.set(1, 0.43, 1.6).multiplyScalar(Math.min(1, burst * 4))
-        dummy.updateMatrix()
-        debris.setMatrixAt(debris.count++, dummy.matrix)
-      }
-    if (debris.count) debris.instanceMatrix.needsUpdate = true
     sparks.count = 0
     for (const a of pool)
       if (a.life > 0) {
@@ -678,7 +536,8 @@ export async function view(canvas: HTMLCanvasElement) {
         }
       : {}),
     reset() {
-      burst = flinch = beam = 0
+      soldiers.reset()
+      beam = 0
       motion.reset()
       pulseAge = Infinity
       pulseRing.visible = false

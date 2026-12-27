@@ -48,9 +48,9 @@ try {
       kill = false,
       critical = false
     while (performance.now() < end) {
-      const { player: p, drones } = pilot.state()
-      if (!drones.length) break
-      const d = drones[0]
+      const { player: p, enemies } = pilot.state()
+      if (!enemies.length) break
+      const d = enemies[0]
       pilot.drive(
         { aim: true, fire: true },
         Math.atan2(p.x - d.x, p.z - d.z),

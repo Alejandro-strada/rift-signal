@@ -1,5 +1,5 @@
 import { blocks, goals } from './map'
-import type { Input, State, EventFX, Vec, Drone } from './types'
+import type { Input, State, EventFX, Vec, Enemy } from './types'
 
 type Point = { x: number; z: number }
 const waves = [
@@ -105,17 +105,16 @@ export function hasLineOfSight(from: Vec, to: Vec) {
   return cast(from, to.x - from.x, to.y - from.y, to.z - from.z, 1) === 1
 }
 
-// One shared visibility graph around raised obstacles. All pairs are precomputed
+// One shared visibility graph around ground obstacles. All pairs are precomputed
 // so a moving target only requires fresh links at the two ends of the route.
 const free = (a: Point, b: Point) =>
-  cast({ x: a.x, y: 2.42, z: a.z }, b.x - a.x, 0, b.z - a.z, 1, 0.76) === 1
+  cast({ x: a.x, y: 0.5, z: a.z }, b.x - a.x, 0, b.z - a.z, 1, 0.36) === 1
 const corners = solids
-  .filter((b) => b.h >= 1.64)
   .flatMap((b) =>
     [-1, 1].flatMap((i) =>
       [-1, 1].map((j) => ({
-        x: b.x + i * (b.w / 2 + 0.85),
-        z: b.z + j * (b.d / 2 + 0.85),
+        x: b.x + i * (b.w / 2 + 0.46),
+        z: b.z + j * (b.d / 2 + 0.46),
       })),
     ),
   )
@@ -136,9 +135,7 @@ function route(a: Point, b: Point) {
   // A player hugging a wall may be inside the navigation clearance margin.
   if (!ends.some(Number.isFinite))
     corners.forEach((c, i) => {
-      if (
-        cast({ x: c.x, y: 2.42, z: c.z }, b.x - c.x, -0.77, b.z - c.z, 1) === 1
-      )
+      if (cast({ x: c.x, y: 0.5, z: c.z }, b.x - c.x, 0, b.z - c.z, 1) === 1)
         ends[i] = distance(b, c)
     })
   corners.forEach((c, i) => {
@@ -155,7 +152,7 @@ function route(a: Point, b: Point) {
   return result
 }
 
-type Bot = Drone & {
+type Bot = Enemy & {
   delay: number
   pathTime: number
   target: Point
@@ -166,14 +163,14 @@ function spawnBot(
   z: number,
   id: number,
   difficulty: number,
-  kind: Drone['kind'] = 'standard',
+  kind: Enemy['kind'] = 'standard',
   delay = 1.85,
 ): Bot {
   const hp =
     [3, 4, 5][difficulty] + (kind === 'scout' ? -1 : kind === 'heavy' ? 2 : 0)
   return {
     x,
-    y: 2.42,
+    y: 1.65,
     z,
     id,
     hp,
@@ -192,7 +189,7 @@ function wave(stage: number, difficulty: number): Bot[] {
 function reinforcement(s: Game, index: number) {
   const positions = defenses[s.stage][index]
   const kinds = ['scout', 'heavy'] as const
-  s.drones.push(
+  s.enemies.push(
     ...positions.map(([x, z], i) =>
       spawnBot(
         x,
@@ -235,7 +232,7 @@ function start(difficulty: number, stage: number, checkpointCharge = 0) {
       diving: false,
     },
     status: 'playing' as State['status'],
-    drones: wave(stage, difficulty),
+    enemies: wave(stage, difficulty),
     events: [] as EventFX[],
     feet: 0,
     vy: 0,
@@ -267,10 +264,12 @@ function emit(
   kind: EventFX['kind'],
   { x, y, z }: Vec,
   critical?: boolean,
+  enemyId?: number,
 ) {
   s.events.push({
     kind,
     pos: { x, y, z },
+    ...(enemyId === undefined ? {} : { enemyId }),
     ...(critical === undefined ? {} : { critical }),
   })
 }
@@ -349,6 +348,13 @@ function locomotion(s: Game, input: Input, dt: number) {
   s.eye += (eyeTarget - s.eye) * (1 - Math.exp(-dt * 20))
   p.y = s.feet + s.eye
 }
+// Eye height is the shared anchor for perception, aiming and the helmet.
+const bodyZones = [
+  [0, 0.155, 0.19],
+  [0.45, 0.29, 0.405],
+  [1.16, 0.225, 0.49],
+] as const
+
 function rifle(s: Game, input: Input, dt: number) {
   const p = s.player
   s.trigger = Math.max(0, s.trigger - dt)
@@ -386,30 +392,40 @@ function rifle(s: Game, input: Input, dt: number) {
   )
   let hit: Bot | undefined
   let critical = false
-  for (const d of s.drones) {
-    const u = d.x - p.x,
-      v = d.y - p.y,
-      w = d.z - p.z
-    const dot = u * x + v * y + w * z
-    const disc = 0.8 ** 2 - (u * u + v * v + w * w - dot * dot)
-    if (disc < 0 || dot < 0) continue
-    const t = dot - Math.sqrt(disc)
-    if (t < reach) {
-      hit = d
-      // A precise hit on the fictional glowing drone core is feedback-only.
-      // Keep the same difficulty-dependent hit count for every normal drone.
-      critical = disc >= 0.8 ** 2 - 0.24 ** 2
-      reach = t
+  for (const d of s.enemies) {
+    // Intersect a helmet, torso and lower body in local ellipsoid space.
+    // The same ray parameter lets solid cover win over every body zone.
+    for (const [drop, width, height] of bodyZones) {
+      const u = d.x - p.x,
+        v = d.y - drop - p.y,
+        w = d.z - p.z
+      const scale = (width / height) ** 2
+      const a = x * x + y * y * scale + z * z
+      const dot = u * x + v * y * scale + w * z
+      const disc =
+        dot * dot - a * (u * u + v * v * scale + w * w - width * width)
+      if (disc < 0 || dot < 0) continue
+      const t = Math.max(0, (dot - Math.sqrt(disc)) / a)
+      if (t < reach) {
+        hit = d
+        critical = drop === 0
+        reach = t
+      }
     }
   }
   if (hit) {
+    const contact = {
+      x: p.x + x * reach,
+      y: p.y + y * reach,
+      z: p.z + z * reach,
+    }
     if (--hit.hp <= 0) {
       s.kills++
       s.streakCharge = Math.min(streakThreshold, s.streakCharge + 1)
       s.streakReady = s.streakCharge === streakThreshold
-      s.drones.splice(s.drones.indexOf(hit), 1)
-      emit(s, 'kill', hit, critical)
-    } else emit(s, 'hit', hit, critical)
+      s.enemies.splice(s.enemies.indexOf(hit), 1)
+      emit(s, 'kill', contact, critical, hit.id)
+    } else emit(s, 'hit', contact, critical, hit.id)
   } else if (reach < 80)
     emit(s, 'impact', {
       x: p.x + x * reach,
@@ -429,7 +445,6 @@ function attack(s: Game, d: Bot, dt: number) {
   const range = distance(p, d)
   const sees = range < 24 && hasLineOfSight(d, p)
   const phase = s.time * 1.5 + d.id
-  d.y = 2.42 + 0.15 * Math.sin(phase * 1.6)
   d.pathTime -= dt
   if (d.pathTime <= 0 || distance(d.target, d) < 0.09) {
     d.target = route(d, p)
@@ -446,7 +461,7 @@ function attack(s: Game, d: Bot, dt: number) {
   const strafe = sees ? Math.cos(phase) * 1.35 : 0
   let vx = dx * forward - dz * strafe,
     vz = dz * forward + dx * strafe
-  for (const other of s.drones) {
+  for (const other of s.enemies) {
     if (other === d) continue
     const r = distance(other, d)
     if (r < 2.5 && r > 0) {
@@ -455,7 +470,7 @@ function attack(s: Game, d: Bot, dt: number) {
       vz += (d.z - other.z) * push
     }
   }
-  move(d, vx * dt, vz * dt, 1.64, 0.78)
+  move(d, vx * dt, vz * dt, 0, 0.34)
   if (!sees || !hasLineOfSight(d, p)) {
     d.delay = Math.max(0.7, d.delay - dt)
     d.lock = undefined
@@ -466,7 +481,8 @@ function attack(s: Game, d: Bot, dt: number) {
   if (d.delay <= 0) {
     s.events.push({
       kind: 'enemy',
-      pos: { x: d.x, y: d.y, z: d.z },
+      enemyId: d.id,
+      pos: { x: d.x, y: d.y - 0.16, z: d.z },
       end: { ...(d.lock ?? p), y: p.y - 0.34 },
     })
     if (d.lock && distance(p, d.lock) < [0.72, 0.96, 1.28][s.difficulty]) {
@@ -488,10 +504,10 @@ function pulse(s: Game, input: Input, dt: number) {
   s.streakReady = false
   s.pulseTime = pulseDuration
   emit(s, 'pulse', s.player)
-  for (const drone of s.drones) {
-    if (distance(drone, s.player) <= 14) {
-      drone.stunned = pulseDuration
-      drone.lock = undefined
+  for (const enemy of s.enemies) {
+    if (distance(enemy, s.player) <= 14) {
+      enemy.stunned = pulseDuration
+      enemy.lock = undefined
     }
   }
 }
@@ -503,19 +519,23 @@ function objective(s: Game, input: Input, dt: number) {
       reinforcement(s, 1)
       s.defenseIndex = 2
     }
-    if (s.relayTime > 1e-7 || s.drones.length) return
+    if (s.relayTime > 1e-7 || s.enemies.length) return
     s.relayTime = 0
     s.relayActive = false
     s.defenseIndex = 0
     s.checkpointCharge = s.streakCharge
     emit(s, 'use', s.player)
-    s.drones = wave(++s.stage, s.difficulty)
+    s.enemies = wave(++s.stage, s.difficulty)
     s.player.hp = 100
     s.player.ammo = 24
     s.player.reload = 0
     return
   }
-  if (s.drones.length || !input.use || distance(s.player, goals[s.stage]) > 2.7)
+  if (
+    s.enemies.length ||
+    !input.use ||
+    distance(s.player, goals[s.stage]) > 2.7
+  )
     return
   if (s.stage === goals.length - 1) {
     emit(s, 'use', s.player)
@@ -537,7 +557,7 @@ export function step(state: State, input: Input, dt: number) {
   locomotion(s, input, dt)
   rifle(s, input, dt)
   pulse(s, input, dt)
-  for (const d of s.drones) {
+  for (const d of s.enemies) {
     attack(s, d, dt)
     if (s.player.hp === 0) {
       s.status = 'dead'

@@ -7,7 +7,7 @@ import { findLock } from './target-lock'
 const contact = new Vector3()
 function updateLock(s: State, cam: PerspectiveCamera, ads: boolean) {
   const el = $('target-lock')
-  const point = ads && findLock(s.drones, cam)
+  const point = ads && findLock(s.enemies, cam)
   el.hidden = !point
   if (point)
     el.style.transform = `translate(-50%, -50%) translate(${point.x * innerWidth / 2}px, ${-point.y * innerHeight / 2}px) rotate(45deg)`
@@ -38,7 +38,7 @@ export function resetHudFeedback() {
   radarStage = -1
 }
 
-// Only show recent enemy fire events, not the live position of every drone.
+// Only show recent enemy fire events, not the live position of every enemy.
 // Coordinates are snapshots in world space and expire in simulation time.
 export function noteHudEvent(e: EventFX, s: State) {
   if (e.kind === 'damage') {
@@ -229,7 +229,7 @@ export function hud(
     dx = g.x - p.x,
     dz = g.z - p.z,
     dist = Math.hypot(dx, dz),
-    n = s.drones.length
+    n = s.enemies.length
   const c = Math.cos(p.yaw),
     sn = Math.sin(p.yaw)
   const bearing = (x: number, z: number) =>
@@ -289,7 +289,7 @@ export function hud(
       target +
       '</strong><span class="objective-detail">' +
       (n
-        ? n + (n === 1 ? ' drone remaining' : ' drones remaining')
+        ? n + (n === 1 ? ' enemy remaining' : ' enemies remaining')
         : s.stage < 2
           ? s.relayActive
             ? 'Defend the relay'
@@ -302,7 +302,7 @@ export function hud(
   if (s.relayActive) {
     const percentage =
       clamp01(1 - s.relayTime / Math.max(s.relayDuration, 1)) * 100
-    html('relay-status', s.relayTime > 0 ? 'RESTORING' : 'CLEAR DRONES')
+    html('relay-status', s.relayTime > 0 ? 'RESTORING' : 'CLEAR ENEMIES')
     html(
       'relay-countdown',
       s.relayTime > 0 ? Math.ceil(s.relayTime) + ' S' : '100%',
@@ -351,9 +351,9 @@ export function hud(
   html(
     'hit-label',
     hitKind === 'critical-kill'
-      ? 'CRITICAL · DRONE DOWN'
+      ? 'CRITICAL · ENEMY DOWN'
       : hitKind === 'kill'
-        ? 'DRONE DOWN'
+        ? 'ENEMY DOWN'
         : hitKind === 'critical'
           ? 'CRITICAL'
           : '',
@@ -383,12 +383,12 @@ export function hud(
                 ),
           ),
         ))
-  // Lift the label above a drone crossing its bearing, retaining horizontal guidance.
+  // Lift the label above an enemy crossing its bearing, retaining horizontal guidance.
   if (!side) {
-    for (const drone of s.drones) {
-      contact.copy(drone).project(camera)
+    for (const enemy of s.enemies) {
+      contact.copy(enemy).project(camera)
       if (contact.z < -1 || contact.z > 1) continue
-      const radius = f / Math.max(1, camera.position.distanceTo(drone))
+      const radius = f / Math.max(1, camera.position.distanceTo(enemy))
       const y = (1 - contact.y) * innerHeight / 2
       if (Math.abs(contact.x * innerWidth / 2 - x) < radius + 40 &&
           Math.abs(top - y) < radius + 24)
