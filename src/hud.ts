@@ -1,6 +1,17 @@
 import { goals, blocks } from './map'
 import type { EventFX, State } from './types'
 import { $, options } from './input'
+import { Vector3, type PerspectiveCamera } from 'three'
+import { findLock } from './target-lock'
+
+const contact = new Vector3()
+function updateLock(s: State, cam: PerspectiveCamera, ads: boolean) {
+  const el = $('target-lock')
+  const point = ads && findLock(s.drones, cam)
+  el.hidden = !point
+  if (point)
+    el.style.transform = `translate(-50%, -50%) translate(${point.x * innerWidth / 2}px, ${-point.y * innerHeight / 2}px) rotate(45deg)`
+}
 
 export type HitKind = 'hit' | 'critical' | 'kill' | 'critical-kill'
 const ctx = $<HTMLCanvasElement>('radar').getContext('2d')!
@@ -74,7 +85,7 @@ function drawRadar(s: State) {
   for (let i = contacts.length - 1; i >= 0; i--) {
     if (contacts[i].expires <= s.time) contacts.splice(i, 1)
   }
-  const r = 106,
+  const r = 112,
     scale = 98 / SENSOR_RANGE,
     c = Math.cos(p.yaw),
     sn = Math.sin(p.yaw)
@@ -86,32 +97,30 @@ function drawRadar(s: State) {
   ctx.save()
   ctx.translate(114, 114)
   ctx.beginPath()
-  ctx.arc(0, 0, r, 0, 2 * Math.PI)
-  ctx.fillStyle = '#071218e8'
+  ctx.rect(-r, -r, 2 * r, 2 * r)
+  ctx.fillStyle = '#071218b8'
   ctx.fill()
-  ctx.strokeStyle = '#6597a6'
+  ctx.strokeStyle = '#bbecf888'
   ctx.lineWidth = 2
   ctx.stroke()
   ctx.clip()
 
-  // Range rings and a sparse precision grid establish distance without a sweep animation.
+  // A fixed grid keeps heading changes readable behind rotating building outlines.
   ctx.lineWidth = 1
-  ctx.strokeStyle = '#7db9c52b'
-  for (const radius of [32, 64, 98]) {
-    ctx.beginPath()
-    ctx.arc(0, 0, radius, 0, 2 * Math.PI)
-    ctx.stroke()
-  }
+  ctx.strokeStyle = '#7db9c537'
   ctx.beginPath()
-  ctx.moveTo(-r, 0)
-  ctx.lineTo(r, 0)
-  ctx.moveTo(0, -r)
-  ctx.lineTo(0, r)
+  for (let i = -84; i <= 84; i += 28) {
+    ctx.moveTo(-r, i)
+    ctx.lineTo(r, i)
+    ctx.moveTo(i, -r)
+    ctx.lineTo(i, r)
+  }
   ctx.stroke()
   ctx.save()
   ctx.rotate(p.yaw)
-  ctx.fillStyle = '#a8c4c52b'
-  ctx.strokeStyle = '#a8c4c55c'
+  ctx.fillStyle = '#a8c4c559'
+  ctx.strokeStyle = '#ddf7f9b8'
+  ctx.lineWidth = 1.8
   for (const b of blocks) {
     const left = (b.x - p.x - b.w / 2) * scale,
       top = (b.z - p.z - b.d / 2) * scale
@@ -191,7 +200,7 @@ function drawRadar(s: State) {
   // Fixed local-up player marker, distinct from every sensor contact.
   ctx.save()
   ctx.translate(114, 114)
-  ctx.fillStyle = '#efffff'
+  ctx.fillStyle = '#00d8ff'
   ctx.strokeStyle = COLOR.ink
   ctx.lineWidth = 2
   ctx.beginPath()
@@ -207,12 +216,14 @@ function drawRadar(s: State) {
 
 export function hud(
   s: State,
-  fov: number,
+  camera: PerspectiveCamera,
   hit: number,
   hitKind: HitKind,
   hurt: number,
   checkpoint: number,
 ) {
+  const fov = camera.fov
+  updateLock(s, camera, fov === 54)
   const p = s.player,
     g = goals[s.stage],
     dx = g.x - p.x,
@@ -240,7 +251,7 @@ export function hud(
     'ammo-info',
     '<small>VX-24 <span>AUTO</span></small><strong>' +
       String(p.ammo).padStart(2, '0') +
-      '</strong> <b>/ 24</b><span class="ammo-caption">MAGAZINE · RELOAD UNL.</span>',
+    '</strong> <b>/ 24</b><span class="ammo-caption">UNLIMITED RESERVE</span>',
   )
   $('ammo').dataset.level = p.ammo < 6 ? 'low' : 'ready'
   const pulse = $('pulse-status')
@@ -316,7 +327,7 @@ export function hud(
     ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][
       ((Math.round((-p.yaw * 4) / Math.PI) % 8) + 8) % 8
     ] +
-      ' &nbsp; ' +
+      ' ' +
       (((Math.round((-p.yaw * 180) / Math.PI) % 360) + 360) % 360) +
       '°',
   )
@@ -355,7 +366,7 @@ export function hud(
     : Math.max(-innerWidth * 0.42, Math.min(innerWidth * 0.42, f * Math.tan(a)))
   $('goal').style.opacity = n ? '.67' : '1'
   $('goal').style.left = innerWidth / 2 + x + 'px'
-  $('goal').style.top =
+  let top =
     (side
       ? innerHeight * 0.46
       : Math.min(
@@ -371,7 +382,20 @@ export function hud(
                   ),
                 ),
           ),
-        )) + 'px'
+        ))
+  // Lift the label above a drone crossing its bearing, retaining horizontal guidance.
+  if (!side) {
+    for (const drone of s.drones) {
+      contact.copy(drone).project(camera)
+      if (contact.z < -1 || contact.z > 1) continue
+      const radius = f / Math.max(1, camera.position.distanceTo(drone))
+      const y = (1 - contact.y) * innerHeight / 2
+      if (Math.abs(contact.x * innerWidth / 2 - x) < radius + 40 &&
+          Math.abs(top - y) < radius + 24)
+        top = Math.max(innerHeight * 0.23, y - radius - 24)
+    }
+  }
+  $('goal').style.top = top + 'px'
   $('goal').dataset.side = side ? (a < 0 ? 'left' : 'right') : ''
   html(
     'goal',

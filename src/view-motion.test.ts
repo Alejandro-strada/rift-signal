@@ -74,6 +74,7 @@ test("look sway, figure-eight motion and fire feedback never mutate simulation s
   expect(pose.bobX).not.toBe(0);
   expect(pose.bobY).not.toBe(0);
   expect(pose.cameraKick).toBeGreaterThan(0);
+  expect(pose.cameraYaw).toBeLessThan(0);
   expect(pose.flash).toBe(true);
   expect(p).toEqual(before);
   for (let i = 0; i < 60; i++) m.update(p, idle, 1 / 60, false);
@@ -93,6 +94,7 @@ test("reduced motion and resets remove incidental movement without disabling aim
   expect(reduced.bobY).toBe(0);
   expect(Math.abs(reduced.swayX)).toBe(0);
   expect(reduced.cameraKick).toBe(0);
+  expect(Math.abs(reduced.cameraYaw)).toBe(0);
   expect(reduced.flash).toBe(true);
   for (let i = 0; i < 15; i++)
     m.update(p, { ...idle, aim: true }, 1 / 60, true);

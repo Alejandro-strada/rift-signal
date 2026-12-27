@@ -127,14 +127,14 @@ export async function view(canvas: HTMLCanvasElement) {
   // Original fictional optical frame already exists in pulse.glb. The red dot is
   // drawn inside its unobstructed center and never changes the simulation ray.
   const reticle = new T.Group()
-  reticle.position.set(0.19, -0.079, -0.414)
+  reticle.position.set(0.19, -0.051, -0.286)
   const dot = new T.MeshBasicMaterial({
-    color: 0xff4524,
+    color: 0xff1429,
     transparent: true,
     depthWrite: false,
     toneMapped: false,
   })
-  reticle.add(new T.Mesh(new T.CircleGeometry(0.0016, 14), dot))
+  reticle.add(new T.Mesh(new T.CircleGeometry(0.0021, 24), dot))
   const opticHalo = lightHalo(glowTexture, 0xff542b, 0.6)
   opticHalo.position.z = -0.0001
   opticHalo.scale.setScalar(0.013)
@@ -223,14 +223,14 @@ export async function view(canvas: HTMLCanvasElement) {
   let pulseAge = Infinity
   // Sliding shutters cover the illuminated capacitor bars as each bank discharges.
   const shutter = new T.InstancedMesh(
-    new T.BoxGeometry(0.0117, 0.017, 0.004),
+    new T.BoxGeometry(0.008, 0.008, 0.004),
     glow(0x283236),
     6,
   )
   const plate = new T.Object3D()
   for (let i = 0; i < 6; i++) {
-    plate.position.set(0.218 - i * 0.011, -0.114, -0.332)
-    plate.rotation.x = -0.56
+    plate.position.set(0.21 - i * 0.008, -0.122, -0.212)
+    plate.rotation.x = -0.384
     plate.updateMatrix()
     shutter.setMatrixAt(i, plate.matrix)
   }
@@ -277,7 +277,7 @@ export async function view(canvas: HTMLCanvasElement) {
   const dummy = new T.Object3D()
   const ray = new T.Mesh(
     new T.CylinderGeometry(0.005, 0.005, 1, 6),
-    glow(0xff4524),
+    glow(0xff1429),
   )
   ray.material.transparent = true
   ray.material.opacity = 0.68
@@ -616,24 +616,25 @@ export async function view(canvas: HTMLCanvasElement) {
       : 0.002 * Math.sin(t * 2) * (1 - m.ads) * (1 - m.sprint)
     cam.position.set(p.x, p.y + m.cameraBob, p.z)
     // Presentation-only impulse: input and simulation coordinates remain untouched.
-    cam.rotation.set(p.pitch + m.cameraKick, p.yaw, 0, 'YXZ')
+    cam.rotation.set(p.pitch + m.cameraKick, p.yaw + m.cameraYaw, 0, 'YXZ')
     if (cam.fov !== m.fov) {
       cam.fov = m.fov
       cam.updateProjectionMatrix()
     }
     const lowered = 0.14 * m.sprint + 0.22 * m.dive
+    const hip = 1 - m.ads
     gun.position.set(
-      -0.19 * m.ads + m.bobX + m.swayX + 0.05 * m.sprint,
-      0.079 * m.ads + 0.08 * reload + m.bobY + m.swayY + breath - lowered,
-      -0.04 * m.ads + m.kick * 0.048 + 0.045 * m.sprint,
+      -0.035 * hip - 0.19 * m.ads + m.bobX + m.swayX + 0.05 * m.sprint,
+      -0.081 * hip + 0.051 * m.ads + 0.08 * reload + m.bobY + m.swayY + breath - lowered,
+      -0.155 * hip - 0.04 * m.ads + m.kick * 0.028 + 0.045 * m.sprint,
     )
     gun.rotation.set(
-      0.046 * m.kick * (1 - m.ads) -
+      (0.2 + 0.036 * m.kick) * hip -
         reload * 0.1 +
         0.13 * m.sprint +
         0.16 * m.dive +
         m.swayY,
-      -0.16 * reload - m.swayX - 0.13 * m.sprint,
+      0.055 * hip - 0.16 * reload - m.swayX - 0.13 * m.sprint,
       -0.27 * reload + 0.15 * m.sprint + 0.21 * m.dive,
     )
     reticle.visible = m.ads > 0.72
@@ -649,7 +650,7 @@ export async function view(canvas: HTMLCanvasElement) {
     gl.render(scene, cam)
     gl.clearDepth()
     gl.render(hands, fp)
-    return cam.fov
+    return cam
   }
   return {
     render,

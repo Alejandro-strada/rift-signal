@@ -301,7 +301,7 @@ function frame(now: number) {
         if (e.kind === 'use') checkpoint = 2
       }
     }
-    const fov = renderer.render(
+    const camera = renderer.render(
       state,
       cmd,
       dt,
@@ -309,7 +309,7 @@ function frame(now: number) {
       o.reduced,
       o.quality ? 1 : res,
     )
-    hud(state, fov, hit, hitKind, hurt, checkpoint)
+    hud(state, camera, hit, hitKind, hurt, checkpoint)
     music(state.stage, state.drones.length, state.player.reload)
     if (state.status !== 'playing') finish()
   }

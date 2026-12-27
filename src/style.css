@@ -197,15 +197,15 @@ dialog nav {
   --hud-amber: #ffb348;
   --hud-cyan: #00d8ff;
   --hud-text: #f2f8f4;
-  --hud-surface: #061419dd;
-  --hud-border: #6a929c70;
-  --radar-size: clamp(116px, 10.5vw, 146px);
+  --hud-surface: #061419a8;
+  --hud-border: #bdedff91;
+  --radar-size: clamp(116px, 11.8vw, 180px);
   --hud-left: max(3vw, env(safe-area-inset-left, 0px));
   --hud-right: max(3vw, env(safe-area-inset-right, 0px));
   --hud-top: max(4.2vh, env(safe-area-inset-top, 0px));
   --hud-bottom: max(5vh, env(safe-area-inset-bottom, 0px));
   pointer-events: none;
-  text-shadow: 0 1px 3px #000;
+  text-shadow: 0 1px 2px #000, 0 0 5px #0009;
   font-size: 20px;
   color: var(--hud-text);
   font-variant-numeric: tabular-nums;
@@ -239,12 +239,15 @@ dialog nav {
 }
 #objective,
 #health,
-#ammo,
-#notice {
-  background: var(--hud-surface);
-  border: 1px solid var(--hud-border);
+#ammo {
+  --edge: var(--hud-cyan);
+  background:
+    linear-gradient(var(--edge), var(--edge)) left top / 26px 2px no-repeat,
+    linear-gradient(var(--edge), var(--edge)) left top / 2px 14px no-repeat,
+    linear-gradient(90deg, var(--hud-surface), #06141966 64%, transparent);
 }
 #objective {
+  --edge: var(--hud-orange);
   left: calc(var(--hud-left) + var(--radar-size) + 13px);
   top: var(--hud-top);
   min-width: 164px;
@@ -253,7 +256,7 @@ dialog nav {
 }
 #hud small {
   display: block;
-  font: var(--mono);
+  font: 600 14px 'Barlow Condensed', sans-serif;
   letter-spacing: 0.065em;
   color: #9eeaff;
 }
@@ -263,7 +266,7 @@ dialog nav {
 #objective strong {
   display: block;
   margin-top: 3px;
-  font-size: clamp(21px, 2.1vw, 30px);
+  font-size: clamp(20px, 1.8vw, 26px);
   line-height: 1.06;
   letter-spacing: 0.015em;
   text-transform: uppercase;
@@ -316,7 +319,10 @@ dialog nav {
   display: block;
 }
 #radar-caption {
-  margin: 1px 5px 0;
+  margin: 0 1px;
+  padding: 3px 6px;
+  background: var(--hud-surface);
+  border-bottom: 1px solid var(--hud-border);
   display: flex;
   justify-content: space-between;
   gap: 3px;
@@ -334,6 +340,8 @@ dialog nav {
   bottom: var(--hud-bottom);
   padding: 7px 13px 9px;
   color: var(--hud-text);
+  font-style: italic;
+  border-top: 1px solid var(--hud-border);
 }
 #health {
   left: var(--hud-left);
@@ -368,6 +376,13 @@ dialog nav {
   right: var(--hud-right);
   text-align: right;
   min-width: 139px;
+  background:
+    linear-gradient(var(--edge), var(--edge)) right top / 26px 2px no-repeat,
+    linear-gradient(var(--edge), var(--edge)) right top / 2px 14px no-repeat,
+    linear-gradient(270deg, var(--hud-surface), #06141966 64%, transparent);
+}
+#ammo[data-level='low'] {
+  --edge: var(--hud-orange);
 }
 #ammo small {
   display: flex;
@@ -429,14 +444,21 @@ dialog nav {
   color: #7de6ff;
 }
 #reticle,
+#target-lock,
 #hit,
 #notice,
-#goal,
-#compass {
+#goal {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
   white-space: nowrap;
+}
+#target-lock {
+  width: 5.5vh;
+  height: 5.5vh;
+  border: clamp(1.5px, 0.23vh, 3px) solid #ffb4b4;
+  box-shadow: 0 0 2px 1px #d60000, inset 0 0 2px 1px #d60000;
+  border-radius: 6%;
 }
 #reticle {
   width: 16px;
@@ -497,14 +519,13 @@ dialog nav {
   display: none;
 }
 #compass {
-  top: var(--hud-top);
-  transform: translateX(-50%);
-  background: var(--hud-surface);
-  border: 1px solid var(--hud-border);
-  padding: 5px 12px;
-  color: #b7efff;
+  font: inherit;
+  letter-spacing: 0;
+  white-space: nowrap;
+  color: white;
 }
 #notice {
+  background: linear-gradient(90deg, transparent, var(--hud-surface) 15% 85%, transparent);
   top: 70%;
   padding: 7px 12px;
   color: var(--hud-amber);
@@ -516,9 +537,9 @@ dialog nav {
   display: none;
 }
 #goal {
-  color: #ffe1a2;
+  color: #dcfaff;
   text-align: center;
-  font: var(--mono);
+  font: 600 clamp(15px, 2.2vh, 24px) 'Barlow Condensed', sans-serif;
   text-shadow:
     0 1px 3px #000,
     0 0 6px #000;
@@ -529,7 +550,7 @@ dialog nav {
   width: 13px;
   height: 13px;
   margin: 0 auto 5px;
-  border: 2px solid var(--hud-amber);
+  border: 2px solid var(--hud-cyan);
   transform: rotate(45deg);
   box-shadow: 0 1px 2px #071218;
   background: #121b2444;

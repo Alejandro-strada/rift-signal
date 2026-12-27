@@ -23,6 +23,7 @@ type Pose = {
   swayY: number;
   cameraBob: number;
   cameraKick: number;
+  cameraYaw: number;
   kick: number;
   flash: boolean;
   fov: number;
@@ -40,6 +41,7 @@ export function viewMotion() {
     swayY: 0,
     cameraBob: 0,
     cameraKick: 0,
+    cameraYaw: 0,
     kick: 0,
     flash: false,
     fov: 70,
@@ -51,6 +53,7 @@ export function viewMotion() {
     moving = 0,
     swayX = 0,
     swayY = 0,
+    direction = 1,
     kick = 0,
     flash = 0,
     lastX = 0,
@@ -98,6 +101,7 @@ export function viewMotion() {
     pose.cameraBob = pose.bobY * 0.44;
     pose.kick = reduced ? 0 : kick;
     pose.cameraKick = pose.kick * (0.012 - pose.ads * 0.007);
+    pose.cameraYaw = direction * pose.cameraKick * 0.35;
     pose.flash = flash > 0;
     pose.fov = 70 - 16 * pose.ads + (reduced ? 0 : 3 * pose.sprint);
     kick *= Math.exp(-dt * 22);
@@ -108,11 +112,13 @@ export function viewMotion() {
   return {
     update,
     fire() {
+      direction *= -1;
       kick = 1;
       flash = 0.045;
     },
     reset() {
       aim = sprint = dive = stride = moving = swayX = swayY = kick = flash = 0;
+      direction = 1;
       sampled = false;
     },
   };

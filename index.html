@@ -52,7 +52,6 @@
           </div>
         </div>
       </div>
-      <div id="compass"></div>
       <button id="pause" aria-label="Pause">Ⅱ</button>
       <div id="radar-shell">
         <canvas
@@ -61,7 +60,9 @@
           height="228"
           aria-label="Local radar with mission markers and recent drone contact signals"
         ></canvas>
-        <div id="radar-caption"><span>SENSOR</span><span>22 M</span></div>
+        <div id="radar-caption">
+          <span>SENSOR</span><span id="compass"></span><span>22 M</span>
+        </div>
       </div>
       <div id="damage-direction" aria-hidden="true">
         <svg
@@ -75,6 +76,7 @@
         </svg>
       </div>
       <div id="reticle" aria-hidden="true"></div>
+      <div id="target-lock" aria-hidden="true" hidden></div>
       <div id="hit" data-kind="hit" aria-hidden="true">
         <svg
           viewBox="0 0 40 40"

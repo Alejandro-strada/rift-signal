@@ -101,6 +101,10 @@ function cast(
   return limit
 }
 
+export function hasLineOfSight(from: Vec, to: Vec) {
+  return cast(from, to.x - from.x, to.y - from.y, to.z - from.z, 1) === 1
+}
+
 // One shared visibility graph around raised obstacles. All pairs are precomputed
 // so a moving target only requires fresh links at the two ends of the route.
 const free = (a: Point, b: Point) =>
@@ -423,7 +427,7 @@ function attack(s: Game, d: Bot, dt: number) {
     return
   }
   const range = distance(p, d)
-  const sees = range < 24 && cast(d, p.x - d.x, p.y - d.y, p.z - d.z, 1) === 1
+  const sees = range < 24 && hasLineOfSight(d, p)
   const phase = s.time * 1.5 + d.id
   d.y = 2.42 + 0.15 * Math.sin(phase * 1.6)
   d.pathTime -= dt
@@ -452,7 +456,7 @@ function attack(s: Game, d: Bot, dt: number) {
     }
   }
   move(d, vx * dt, vz * dt, 1.64, 0.78)
-  if (!sees || cast(d, p.x - d.x, p.y - d.y, p.z - d.z, 1) < 1) {
+  if (!sees || !hasLineOfSight(d, p)) {
     d.delay = Math.max(0.7, d.delay - dt)
     d.lock = undefined
     return

@@ -1,6 +1,7 @@
 """Original assets for Rift Signal. Run blender -b --factory-startup -P tools/model.py."""
 from pathlib import Path
-from math import radians
+from math import radians, cos, sin, pi
+import sys
 import bpy
 import bmesh
 from mathutils import Euler, Vector
@@ -11,6 +12,7 @@ out.mkdir(exist_ok=True, parents=True)
 bpy.ops.object.select_all(action='DESELECT')
 materials = []
 verts, faces, slots = [], [], []
+smooth_faces = set()
 offset = Vector((190, 0, -186))
 
 
@@ -31,12 +33,12 @@ def finish(name, hexcolor, metal=0, rough=.5, glow=0):
 
 
 black = finish('Carbon', '1a2029', .23, .47)
-iron = finish('Phosphate', '49515c', .55, .37)
+iron = finish('Phosphate', '353b42', .62, .32)
 steel = finish('Exposed alloy', '999388', .68, .31)
-orange = finish('Rescue', 'ed5114', .24, .39)
-shell = finish('Ceramic', 'dfdbc5', .18, .4)
-glove = finish('Ballistic weave', '544c42', 0, .86)
-cyan = finish('Capacitor', '41faff', 0, .28, 3)
+orange = finish('Rescue', 'b45124', .24, .39)
+shell = finish('Ceramic', '303335', .42, .34)
+glove = finish('Ballistic weave', '39352e', 0, .86)
+cyan = finish('Capacitor', '45bed2', 0, .28, 1.1)
 red = finish('Targeting array', 'ff1305', 0, .33, 7)
 white = finish('Plasma', 'ffb674', 0, .21, 4)
 
@@ -73,6 +75,9 @@ def save(name):
     mesh.from_pydata(verts, [], faces)
     mesh.update()
     assert not mesh.validate()
+    for index in smooth_faces:
+        mesh.polygons[index].use_smooth = True
+    smooth_faces.clear()
     # Box project a 12 cm tile per face for close-up paint and textile detail.
     uv = mesh.uv_layers.new()
     for face in mesh.polygons:
@@ -96,11 +101,33 @@ def save(name):
     slots.clear()
 
 
+def loft(mat, rings, fabric=False):
+    """Closed cross sections along Y. Each row specifies center and radii."""
+    start = len(verts)
+    count = 40
+    for j, (x,y,z,w,h) in enumerate(rings):
+        for i in range(count):
+            angle = i*2*pi/count
+            ripple = 1+.025*sin(5*angle+j*.45) if fabric else 1
+            drape = 3*sin(3*angle+j*.3) if fabric else 0
+            v = Vector((x+w*ripple*cos(angle),y+drape,z+h*ripple*sin(angle)))
+            verts.append(tuple((v+offset)*.001))
+        if j:
+            for i in range(count):
+                a = start+(j-1)*count
+                b = a+count
+                k = (i+1)%count
+                smooth_faces.add(len(faces))
+                faces.append((a+i,b+i,b+k,a+k))
+                slots.append(mat)
+    faces.extend([tuple(range(start,start+count)),tuple(reversed(range(b,b+count)))])
+    slots.extend([mat,mat])
+
+
 # VX-24 receiver and shoulder plate
 piece(black,0,321,-8,92,438,95,14)
-piece(iron,0,192,4,105,220,92,20)
-piece(shell,0,225,8,110,137,89,16)
-piece(orange,0,287,8,112,20,90,16)
+loft(shell, [(0,79,7,45,42),(0,115,10,52,44),(0,164,12,54,44),
+             (0,244,12,55,44),(0,277,10,52,43),(0,308,5,49,41)])
 piece(iron,0,414,1,90,208,96,12)
 piece(black,0,423,-38,84,220,59,9)
 piece(black,0,405,-113,58,78,158,12,(-16,0,0))
@@ -133,32 +160,53 @@ barrel(orange,900,68,10,sides=12)
 barrel(black,942,77,72,sides=10,bevel=6)
 for i in range(3):
     barrel(steel,922+i*13,78,4,sides=10)
-piece(black,0,886,47,16,20,44,3)
-piece(cyan,0,874,62,6,4,11)
+# Low forward blade stays below the projected sight aperture.
+piece(black,0,886,33,16,20,10,3)
 
 # Indexed upper rail, open reflex sight and battery meter
 piece(iron,0,561,49,41,389,10,2)
 for i in range(24):
     piece(black,0,366+i*16,56,52,11,9,2)
-piece(black,0,427,67,87,111,23,6)
-piece(iron,0,427,78,80,68,13,3)
+# Continuous reflex hood with a rolled outer edge and a recessed inner lip.
+# Elliptical sides flatten toward the top and bottom of the aperture.
+def hood():
+    start = len(verts)
+    count = 64
+    profile = [(291,76,54), (292,78,56), (307,78,56), (309,76,54),
+               (309,72,50), (307,71,49), (293,71,49), (291,72,50)]
+    for y, w, h in profile:
+        for i in range(count):
+            t = i*2*pi/count
+            x, z = cos(t), sin(t)
+            v = Vector((w*x, y, 135+h*z*(1+.39*x*x)))
+            verts.append(tuple((v+offset)*.001))
+    for j in range(len(profile)):
+        for i in range(count):
+            a = start+j*count
+            b = start+(j+1)%len(profile)*count
+            k = (i+1)%count
+            faces.append((a+i,b+i,b+k,a+k))
+            slots.append(iron if j in (0,2,4) else black)
+
+
+hood()
+piece(black,0,301,68,105,105,31,10,segments=4)
+piece(iron,0,299,77,96,36,14,5,segments=3)
 for s in (-1,1):
-    piece(iron,s*35,427,102,11,51,53,3,(0,s*6,0))
-    piece(iron,s*29,427,134,12,51,27,3,(0,-s*45,0))
-    piece(black,s*37,427,101,9,55,52,2,(0,s*6,0))
-    piece(black,s*30,427,134,10,55,28,2,(0,-s*45,0))
-    piece(orange,s*37,427,102,10,11,49,2,(0,s*6,0))
-    piece(black,s*45,427,78,34,34,20,2,(0,90,0),12)
-    piece(steel,s*56,427,78,22,22,4,1,(0,90,0),8)
-    barrel(cyan,397,4,4,s*27,84,8,0)
-piece(black,0,427,143,49,56,11,3)
-piece(iron,0,427,150,43,52,5,1)
-piece(black,0,355,59,82,41,44,6,(-32,0,0))
+    piece(black,s*50,291,71,30,30,23,2,(0,90,0),24)
+    piece(iron,s*62,291,71,22,22,4,1,(0,90,0),16)
+    barrel(steel,250,7,5,s*40,68,12)
+    barrel(black,247,4,2,s*40,68,6,0)
+piece(black,0,244,56,76,56,36,9,(-22,0,0),segments=4)
 for i in range(6):
-    piece(cyan if i else orange,-27+i*11,336,70,8,4,14,.8,(-32,0,0))
-for i in range(2):
-    piece(black,0,183+i*21,53,53,15,7,2)
-    piece(iron,0,181+i*21,57,40,9,2)
+    piece(cyan if i else orange,-20+i*8,216,64,5,3,5,.5,(-22,0,0))
+# Rounded sliding cover and inset grip.
+loft(black, [(0,80,39,27,14),(0,99,40,33,19),(0,114,40,36,22),(0,204,40,37,24),(0,225,40,32,19)])
+for i in range(5):
+    barrel(iron,123+i*17,51,8,z=40,sides=32,bevel=2)
+for side in (-1,1):
+    barrel(iron,177,12,129,x=side*39,z=40,sides=16)
+    barrel(black,160,14,22,x=side*39,z=40,sides=16)
 piece(iron,0,82,6,89,14,71,6)
 piece(black,0,75,9,71,8,55,4)
 piece(orange,0,81,40,41,16,5,2)
@@ -176,29 +224,39 @@ for row, glyphs in enumerate(('101010101110101','101010100010101','1010010011101
 
 
 # Gloved support hand, articulated knuckle guards and flight sleeve
-piece(glove,-190,378,-258,156,529,157,4,(-49,0,-28),12,.75)
-piece(black,-102,545,-99,125,117,76,4,(-67,0,-32),12)
-piece(orange,-97,556,-94,124,119,16,3,(-67,0,-32),12)
+# Overlapping tapered fabric folds flow from elbow to palm.
+sleeve = []
+for y,r in [(180,90),(345,84),(375,77),(392,81),(401,82),(413,74),
+            (430,76),(441,70),(458,73),(465,67),(476,69),(491,61),
+            (506,60),(525,55),(550,52),(576,49),(604,45)]:
+    sleeve.append((-80-.61*(576-y), y, -67-.64*(576-y), r*.93, r*1.08))
+loft(glove, sleeve, True)
+# Raised double seam follows the fabric, with a reinforced wrist panel.
+for shift in (10,17):
+    loft(black, [(x+shift,y,z+h-2,2,3) for x,y,z,w,h in sleeve[:14]])
+for start,end in ((2,6),(6,10),(10,13)):
+    loft(glove, [(x-19,y,z+h-8,23,10) for x,y,z,w,h in sleeve[start:end+1]])
+loft(black,[(-105,548,-45,16,13),(-103,565,-29,19,14),
+            (-100,581,-20,18,12),(-99,591,-19,12,8)])
+for y in (492,500,508,516,524):
+    barrel(black,y,133-(y-492)*.48,10,-80-.61*(576-y),-67-.64*(576-y),32,2)
+loft(glove,[(-96,540,-90,46,51),(-84,568,-69,49,53),(-72,593,-56,45,54),
+            (-63,636,-49,41,51),(-51,672,-46,34,37)],True)
 for i in range(4):
-    piece(iron,-147-i*12,473-i*19,-136-i*10,141+i*3,134+i*3,18,3,(-67,0,-32),12)
-piece(shell,-154,505,-90,83,32,94,12,(-67,0,-32))
-piece(orange,-166,510,-80,57,29,39,8,(-67,0,-32))
-piece(glove,-61,608,-57,96,129,89,27,(10,-12,-8),segments=3)
-piece(black,-99,603,-47,28,102,64,12,(10,-12,-8),segments=2)
-piece(iron,-111,602,-45,12,74,40,5,(10,-12,-8))
-for i in range(4):
-    y = 592+i*24
-    piece(black,-8,y,-64,91,25,35,10,(0,-9,0),segments=2)
-    piece(glove,49,y,-31,28,24,62,9,(0,12,0),segments=2)
-    piece(iron,-92,y,-22,22,20,34,6,(0,19,0))
-piece(glove,-63,639,1,39,109,39,14,(23,6,-8),segments=2)
-piece(black,-58,675,16,41,52,40,12,(23,6,-8),segments=2)
+    y = 590+i*24
+    piece(black,-8,y,-64,91,25,35,10,(0,-9,0),segments=3)
+    piece(glove,49,y,-31,28,24,62,9,(0,12,0),segments=3)
+    barrel(black,y,34,22,-88+i*4,-29,20,5)
+loft(glove,[(-89,561,-42,19,15),(-88,588,-16,26,27),(-75,618,0,23,23),
+            (-63,645,3,21,20),(-59,666,4,18,17),(-57,678,2,12,12),(-56,683,0,4,5)])
 piece(glove,64,378,-110,99,125,105,29,(4,12,0),segments=3)
 piece(black,116,282,-188,129,120,268,9,(-52,-22,0),12)
 save('pulse')
 
 # Warden sentry. Front faces Blender -Y, exported +Z.
 offset = Vector()
+iron = finish('Warden phosphate', '49515c', .55, .37)
+orange = finish('Warden rescue', 'ed5114', .24, .39)
 piece(black,0,0,0,645,588,435,130)
 piece(iron,0,75,88,670,521,326,93)
 piece(iron,0,48,-165,446,383,144,56)
@@ -233,4 +291,5 @@ for s in (-1,1):
     barrel(black,-135,117,409,s*224,-156,8)
     barrel(iron,-339,102,61,s*224,-156,8)
     barrel(red,-375,76,13,s*224,-156,8)
-save('warden')
+if '--weapon-only' not in sys.argv:
+    save('warden')
