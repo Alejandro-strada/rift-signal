@@ -327,7 +327,11 @@ function attack(s: Game, d: Bot, dt: number) {
   d.delay -= dt
   if (d.delay < 0.24 && !d.lock) d.lock = { x: p.x, z: p.z }
   if (d.delay <= 0) {
-    emit(s, 'enemy', d)
+    s.events.push({
+      kind: 'enemy',
+      pos: { x: d.x, y: d.y, z: d.z },
+      end: { ...(d.lock ?? p), y: p.y - 0.34 },
+    })
     if (d.lock && distance(p, d.lock) < [0.72, 0.96, 1.28][s.difficulty]) {
       p.hp = Math.max(0, p.hp - [5, 9, 14][s.difficulty])
       emit(s, 'damage', d)

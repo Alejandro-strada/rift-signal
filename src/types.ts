@@ -1,7 +1,50 @@
-export type Vec={x:number,y:number,z:number}
-export type Input={forward:number,right:number,jump:boolean,sprint:boolean,crouch:boolean,fire:boolean,aim:boolean,reload:boolean,use:boolean}
-export type Drone=Vec & {hp:number,id:number}
-export type EventFX={kind:'fire'|'hit'|'kill'|'damage'|'use'|'reload'|'enemy'|'step'|'jump'|'land'|'impact',pos:Vec}
-export type State={player:Vec & {yaw:number,pitch:number,hp:number,ammo:number,reload:number},drones:Drone[],stage:number,time:number,kills:number,status:'playing'|'dead'|'won',events:EventFX[]}
+export type Vec = { x: number; y: number; z: number }
+export type Input = {
+  forward: number
+  right: number
+  jump: boolean
+  sprint: boolean
+  crouch: boolean
+  fire: boolean
+  aim: boolean
+  reload: boolean
+  use: boolean
+}
+export type Drone = Vec & {
+  hp: number
+  id: number
+  lock?: { x: number; z: number }
+}
+export type EventFX = {
+  kind:
+    | 'fire'
+    | 'hit'
+    | 'kill'
+    | 'damage'
+    | 'use'
+    | 'reload'
+    | 'enemy'
+    | 'step'
+    | 'jump'
+    | 'land'
+    | 'impact'
+  pos: Vec
+  end?: Vec
+}
+export type State = {
+  player: Vec & {
+    yaw: number
+    pitch: number
+    hp: number
+    ammo: number
+    reload: number
+  }
+  drones: Drone[]
+  stage: number
+  time: number
+  kills: number
+  status: 'playing' | 'dead' | 'won'
+  events: EventFX[]
+}
 // player.y = eye height, yaw 0 faces -Z, positive yaw looks left, pitch positive up.
 // sim.ts exports create(difficulty: number):State (0/1/2), retry(state:State):State, step(state:State,input:Input,dt:number):void. events cleared each step. 24 rounds. stage 0..2 indexes goals.
