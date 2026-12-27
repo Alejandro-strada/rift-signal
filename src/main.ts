@@ -1,7 +1,7 @@
 import './style.css'
 import { view } from './view'
 import { controls, $, options as o, save, touch } from './input'
-import { hud } from './hud'
+import { hud, type HitKind } from './hud'
 import { create, retry, step } from './sim'
 import { audio, sound } from './audio'
 import type { Input } from './types'
@@ -14,6 +14,7 @@ let state = create(o.difficulty),
   paused = false,
   renderer: Awaited<ReturnType<typeof view>>
 let hit = 0,
+  hitKind: HitKind = 'hit',
   hurt = 0,
   checkpoint = 0,
   bank = 0,
@@ -71,6 +72,7 @@ function play(mode: 'new' | 'resume' | 'retry') {
   if (mode !== 'resume') {
     state = mode === 'new' ? create(o.difficulty) : retry(state)
     hit = hurt = checkpoint = 0
+    hitKind = 'hit'
     renderer.reset()
   }
   bank = 0
@@ -258,7 +260,16 @@ function frame(now: number) {
     }
     const cmd = Object.assign(input.poll(state.player, dt), pilot)
     bank += dt
-    hit = Math.max(0, hit - dt * 7)
+    hit = Math.max(
+      0,
+      hit -
+        dt /
+          (hitKind.includes('kill')
+            ? 0.32
+            : hitKind === 'critical'
+              ? 0.24
+              : 0.19),
+    )
     hurt = Math.max(0, hurt - dt * 2)
     checkpoint -= dt
     while (bank >= 1 / 90) {
@@ -268,7 +279,21 @@ function frame(now: number) {
         renderer.event(e, state.player)
         sound(e, state.player)
         if (e.kind === 'damage') hurt = 0.93
-        if (e.kind === 'kill' || e.kind === 'hit') hit = 1
+        if (e.kind === 'kill' || e.kind === 'hit') {
+          // Give defeat confirmation time to read even if the player immediately
+          // hits another drone. All events remain cosmetic and time based.
+          if (e.kind === 'kill' || !hitKind.includes('kill') || hit < 0.35) {
+            hitKind =
+              e.kind === 'kill'
+                ? e.critical
+                  ? 'critical-kill'
+                  : 'kill'
+                : e.critical
+                  ? 'critical'
+                  : 'hit'
+            hit = 1
+          }
+        }
         if (e.kind === 'use') checkpoint = 2
       }
     }
@@ -280,7 +305,7 @@ function frame(now: number) {
       o.reduced,
       o.quality ? 1 : res,
     )
-    hud(state, fov, hit, hurt, checkpoint)
+    hud(state, fov, hit, hitKind, hurt, checkpoint)
     if (state.status !== 'playing') finish()
   }
   requestAnimationFrame(frame)

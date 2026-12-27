@@ -261,9 +261,46 @@ dialog nav {
   text-shadow: 0 0 3px black;
 }
 #hit {
-  font-size: 38px;
-  color: #ffb14c;
+  --hit-scale: 1;
+  width: 40px;
+  height: 40px;
+  color: #fff7e8;
   opacity: 0;
+  filter: drop-shadow(0 1px 2px #000);
+  transform: translate(-50%, -50%) scale(var(--hit-scale));
+}
+#hit svg {
+  display: block;
+}
+#hit .hit-critical {
+  display: none;
+}
+#hit[data-kind='critical'] {
+  color: #ffbb46;
+}
+#hit[data-kind='kill'],
+#hit[data-kind='critical-kill'] {
+  color: #ff4a50;
+}
+#hit[data-kind='critical'] .hit-critical,
+#hit[data-kind='critical-kill'] .hit-critical {
+  display: initial;
+}
+#hit-label {
+  position: absolute;
+  top: 45px;
+  left: 50%;
+  transform: translateX(-50%);
+  font:
+    600 13px 'Barlow Condensed',
+    sans-serif;
+  letter-spacing: 0.11em;
+  text-shadow:
+    0 1px 3px #000,
+    0 2px 6px #000;
+}
+#hit-label:empty {
+  display: none;
 }
 #compass {
   top: 7%;

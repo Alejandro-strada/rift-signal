@@ -156,6 +156,8 @@ function start(difficulty: number, stage: number) {
       hp: 100,
       ammo: 24,
       reload: 0,
+      sprinting: false,
+      diving: false,
     },
     status: 'playing' as State['status'],
     drones: wave(stage, difficulty),
@@ -167,6 +169,10 @@ function start(difficulty: number, stage: number) {
     vz: 0,
     walk: 0,
     jumping: false,
+    crouching: false,
+    diveTime: 0,
+    diveX: 0,
+    diveZ: 0,
     trigger: 0,
     regen: 0,
   }
@@ -180,26 +186,62 @@ export function retry(state: State): State {
   next.time = state.time
   return next
 }
-function emit(s: Game, kind: EventFX['kind'], { x, y, z }: Vec) {
-  s.events.push({ kind, pos: { x, y, z } })
+function emit(
+  s: Game,
+  kind: EventFX['kind'],
+  { x, y, z }: Vec,
+  critical?: boolean,
+) {
+  s.events.push({
+    kind,
+    pos: { x, y, z },
+    ...(critical === undefined ? {} : { critical }),
+  })
 }
 
 function locomotion(s: Game, input: Input, dt: number) {
   const p = s.player
-  const speed = input.crouch
-    ? 2.2
-    : input.aim
-      ? 2.9
-      : input.sprint && !input.fire
-        ? 7.7
-        : 4.6
-  const m = speed / Math.max(1, Math.hypot(input.right, input.forward))
+  const motion = Math.hypot(input.right, input.forward)
+  const momentum = Math.hypot(s.vx, s.vz)
+  // A fresh crouch press during an actual sprint initiates a short movement
+  // animation. The same collision step is used throughout, with no teleport.
+  if (
+    p.sprinting &&
+    !s.crouching &&
+    input.crouch &&
+    !input.jump &&
+    s.vy === 0 &&
+    momentum > 4.6
+  ) {
+    s.diveTime = 0.48
+    s.diveX = s.vx / momentum
+    s.diveZ = s.vz / momentum
+    s.vy = 2.4
+  }
+  s.crouching = input.crouch
+  p.diving = s.diveTime > 0
+  p.sprinting =
+    !p.diving &&
+    input.sprint &&
+    !input.crouch &&
+    !input.fire &&
+    !input.aim &&
+    motion > 0.15
+  const speed = input.crouch ? 2.2 : input.aim ? 2.9 : p.sprinting ? 7.7 : 4.6
+  const m = speed / Math.max(1, motion)
   const c = Math.cos(p.yaw),
     sn = Math.sin(p.yaw)
   const accel = 1 - Math.exp(-dt * (s.vy ? 8 : 26))
-  s.vx += ((c * input.right - sn * input.forward) * m - s.vx) * accel
-  s.vz += ((-sn * input.right - c * input.forward) * m - s.vz) * accel
-  if (input.jump && !s.jumping && s.vy === 0) {
+  if (p.diving) {
+    const glide = 4.6 + 3.1 * (s.diveTime / 0.48)
+    s.vx = s.diveX * glide
+    s.vz = s.diveZ * glide
+    s.diveTime = Math.max(0, s.diveTime - dt)
+  } else {
+    s.vx += ((c * input.right - sn * input.forward) * m - s.vx) * accel
+    s.vz += ((-sn * input.right - c * input.forward) * m - s.vz) * accel
+  }
+  if (!p.diving && input.jump && !s.jumping && s.vy === 0) {
     s.vy = 7.7
     emit(s, 'jump', p)
   }
@@ -227,12 +269,17 @@ function locomotion(s: Game, input: Input, dt: number) {
       s.walk = 0
     }
   }
-  s.eye += ((input.crouch ? 1 : 1.65) - s.eye) * (1 - Math.exp(-dt * 20))
+  const eyeTarget = p.diving ? 0.78 : input.crouch ? 1 : 1.65
+  s.eye += (eyeTarget - s.eye) * (1 - Math.exp(-dt * 20))
   p.y = s.feet + s.eye
 }
 function rifle(s: Game, input: Input, dt: number) {
   const p = s.player
   s.trigger = Math.max(0, s.trigger - dt)
+  if (p.sprinting || p.diving) {
+    p.reload = 0
+    return
+  }
   if (p.reload > 0) {
     p.reload = Math.max(0, p.reload - dt)
     if (!p.reload) p.ammo = 24
@@ -262,6 +309,7 @@ function rifle(s: Game, input: Input, dt: number) {
     ),
   )
   let hit: Bot | undefined
+  let critical = false
   for (const d of s.drones) {
     const u = d.x - p.x,
       v = d.y - p.y,
@@ -272,6 +320,9 @@ function rifle(s: Game, input: Input, dt: number) {
     const t = dot - Math.sqrt(disc)
     if (t < reach) {
       hit = d
+      // A precise hit on the fictional glowing drone core is feedback-only.
+      // Keep the same difficulty-dependent hit count for every normal drone.
+      critical = disc >= 0.8 ** 2 - 0.24 ** 2
       reach = t
     }
   }
@@ -279,8 +330,8 @@ function rifle(s: Game, input: Input, dt: number) {
     if (--hit.hp <= 0) {
       s.kills++
       s.drones.splice(s.drones.indexOf(hit), 1)
-      emit(s, 'kill', hit)
-    } else emit(s, 'hit', hit)
+      emit(s, 'kill', hit, critical)
+    } else emit(s, 'hit', hit, critical)
   } else if (reach < 80)
     emit(s, 'impact', {
       x: p.x + x * reach,

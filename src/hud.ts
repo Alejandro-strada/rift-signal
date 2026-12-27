@@ -1,6 +1,7 @@
 import { goals, blocks } from './map'
 import type { State } from './types'
-import { $, touch } from './input'
+import { $, options, touch } from './input'
+export type HitKind = 'hit' | 'critical' | 'kill' | 'critical-kill'
 const ctx = $<HTMLCanvasElement>('radar').getContext('2d')!
 function html(id: string, v: string) {
   const el = $(id)
@@ -13,6 +14,7 @@ export function hud(
   s: State,
   fov: number,
   hit: number,
+  hitKind: HitKind,
   hurt: number,
   checkpoint: number,
 ) {
@@ -67,7 +69,25 @@ export function hud(
       '°',
   )
   $('shade').style.opacity = String(Math.max(hurt, (35 - p.hp) / 60))
-  $('hit').style.opacity = String(hit)
+  const marker = $('hit')
+  marker.dataset.kind = hitKind
+  marker.style.opacity = String(Math.min(1, hit * 2.6))
+  marker.style.setProperty(
+    '--hit-scale',
+    String(options.reduced ? 1 : 1 + Math.max(0, (hit - 0.72) * 1.15)),
+  )
+  html(
+    'hit-label',
+    hitKind === 'critical-kill'
+      ? 'CRITICAL · DRONE DOWN'
+      : hitKind === 'kill'
+        ? 'DRONE DOWN'
+        : hitKind === 'critical'
+          ? 'CRITICAL'
+          : '',
+  )
+  // In ADS the centered 3D sight takes over; never hide the hit confirmation.
+  $('reticle').style.opacity = String(Math.max(0, Math.min(1, (fov - 59) / 7)))
   const f = (innerHeight * 0.5) / Math.tan((fov * Math.PI) / 360)
   const side = Math.abs(a) > Math.PI / 2
   const x = side

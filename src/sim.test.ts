@@ -166,3 +166,72 @@ test('an oblique shot only hits the first target', () => {
   expect(s.drones[1].hp).toBe(4)
   expect(s.events.map((e) => e.kind)).toEqual(['fire', 'hit'])
 })
+
+test('sprint posture only applies while moving and cancels virtual reload', () => {
+  const s = create(1)
+  s.drones = []
+  advance(s, { sprint: true })
+  expect(s.player.sprinting).toBe(false)
+  advance(s, { fire: true })
+  expect(s.player.ammo).toBe(23)
+  advance(s, { reload: true })
+  expect(s.player.reload).toBeGreaterThan(0)
+  advance(s, { forward: 1, sprint: true, reload: true }, 10)
+  expect(s.player.sprinting).toBe(true)
+  expect(s.player.reload).toBe(0)
+  expect(s.player.ammo).toBe(23)
+  advance(s, { forward: 1, sprint: true, aim: true })
+  expect(s.player.sprinting).toBe(false)
+  advance(s, { reload: true }, 90)
+  expect(s.player.ammo).toBe(24)
+})
+
+test('sprint to crouch triggers a bounded dive using normal collision', () => {
+  const s = create(1)
+  s.drones = []
+  Object.assign(s.player, { x: 0, z: 8.5 })
+  advance(s, { forward: 1, sprint: true }, 12)
+  expect(s.player.sprinting).toBe(true)
+  advance(s, { forward: 1, sprint: true, crouch: true })
+  expect(s.player.diving).toBe(true)
+  expect(s.player.sprinting).toBe(false)
+  advance(s, { forward: 1, crouch: true, fire: true }, 15)
+  expect(s.player.diving).toBe(true)
+  expect(s.player.ammo).toBe(24)
+  expect(s.player.y).toBeLessThan(1.2)
+  expect(s.player.z).toBeGreaterThanOrEqual(6.37)
+  advance(s, { forward: 1, crouch: true }, 90)
+  expect(s.player.diving).toBe(false)
+  expect(s.player.z).toBeGreaterThanOrEqual(6.37)
+  expect(s.player.y).toBeCloseTo(1)
+})
+
+test('drone core hits signal precision without changing normal hit count', () => {
+  function fireAtCore(difficulty: number) {
+    const s = create(difficulty)
+    s.drones.splice(1)
+    const hitEvents = []
+    for (let n = 0; n < 140 && s.drones.length; n++) {
+      const d = s.drones[0],
+        p = s.player
+      p.yaw = Math.atan2(p.x - d.x, p.z - d.z)
+      p.pitch = Math.atan2(d.y - p.y, Math.hypot(d.x - p.x, d.z - p.z))
+      advance(s, { fire: true })
+      hitEvents.push(
+        ...s.events.filter((e) => e.kind === 'hit' || e.kind === 'kill'),
+      )
+    }
+    return hitEvents
+  }
+  for (const difficulty of [0, 1, 2]) {
+    const events = fireAtCore(difficulty)
+    expect(events).toHaveLength(3 + difficulty)
+    expect(events.every((e) => e.critical)).toBe(true)
+    expect(events.at(-1)?.kind).toBe('kill')
+  }
+  const s = create(1)
+  s.drones.splice(1)
+  Object.assign(s.drones[0], { x: 0.45, y: 1.65, z: 23 })
+  advance(s, { fire: true })
+  expect(s.events.find((e) => e.kind === 'hit')?.critical).toBe(false)
+})

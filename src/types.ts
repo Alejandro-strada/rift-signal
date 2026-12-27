@@ -30,6 +30,7 @@ export type EventFX = {
     | 'impact'
   pos: Vec
   end?: Vec
+  critical?: boolean
 }
 export type State = {
   player: Vec & {
@@ -38,6 +39,8 @@ export type State = {
     hp: number
     ammo: number
     reload: number
+    sprinting: boolean
+    diving: boolean
   }
   drones: Drone[]
   stage: number

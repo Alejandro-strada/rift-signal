@@ -38,7 +38,21 @@
       <button id="pause" aria-label="Pause">Ⅱ</button>
       <canvas id="radar" width="228" height="228"></canvas>
       <div id="reticle">+</div>
-      <div id="hit">×</div>
+      <div id="hit" data-kind="hit" aria-hidden="true">
+        <svg
+          viewBox="0 0 40 40"
+          width="40"
+          height="40"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          stroke-linecap="square"
+        >
+          <path d="M6 6l10 10m18-10L24 16M6 34l10-10m18 10L24 24" />
+          <path class="hit-critical" d="M20 16l4 4-4 4-4-4z" />
+        </svg>
+        <span id="hit-label"></span>
+      </div>
       <div id="notice"></div>
       <div id="goal"></div>
       <div id="health"></div>
