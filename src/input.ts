@@ -53,13 +53,14 @@ export function controls(active: () => boolean, pause: () => void) {
     look = -1,
     lx = 0,
     ly = 0,
-    padPause = false
+    padPause = false,
+    pulseGrace = 0
   const canvas = $('screen')
   if (touch) document.body.classList.add('touch')
   function clear() {
     keys.clear()
     buttons.clear()
-    mx = my = stickX = stickY = 0
+    mx = my = stickX = stickY = pulseGrace = 0
     look = -1
     $('stick').firstElementChild!.removeAttribute('style')
   }
@@ -87,6 +88,7 @@ export function controls(active: () => boolean, pause: () => void) {
     }
     e.preventDefault()
     keys.add(e.code)
+    if (e.code === 'KeyQ' && !e.repeat) pulseGrace = 0.12
   })
   document.addEventListener('keyup', (e) => keys.delete(e.code))
   canvas.oncontextmenu = (e) => e.preventDefault()
@@ -108,7 +110,8 @@ export function controls(active: () => boolean, pause: () => void) {
     .querySelectorAll<HTMLElement>('[data-action],#stick,#screen')
     .forEach((el) => {
       el.onpointerdown = (e) => {
-        if (!active()) return
+        if (!active() || el.getAttribute('aria-disabled') === 'true') return
+        if (el.dataset.action === 'pulse') pulseGrace = 0.12
         if (e.pointerType === 'mouse' && el === canvas) {
           document.body.classList.remove('touch')
           return
@@ -172,6 +175,10 @@ export function controls(active: () => boolean, pause: () => void) {
       ),
     )
     mx = my = 0
+    // Keep brief taps long enough to reach the fixed-rate simulation, even
+    // when the render loop is faster than the physics step.
+    const pulse = pulseGrace > 0 || held('KeyQ', 'pulse', 4)
+    pulseGrace = Math.max(0, pulseGrace - dt)
     const key = (a: string, b: string) =>
       +keys.has('Key' + (options.left ? b : a))
     return {
@@ -187,6 +194,7 @@ export function controls(active: () => boolean, pause: () => void) {
       aim,
       reload: held('KeyR', 'reload', 2),
       use: held('KeyE', 'use', 3),
+      pulse,
     }
   }
   function menuPad() {

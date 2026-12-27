@@ -7,7 +7,12 @@ try {
   const p = await browser.newPage()
   for (const label of ['home', 'spawn']) {
     const sources = [
-      'tests/reference/' + label + '.webp',
+      'tests/reference/' +
+        (label === 'spawn' && process.env.REFERENCE !== 'previous'
+          ? 'overhaul-'
+          : '') +
+        label +
+        '.webp',
       'test-results/chrome-' + label + '.png',
     ].map(
       (f) =>

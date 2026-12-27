@@ -1,9 +1,9 @@
 import './style.css'
 import { view } from './view'
 import { controls, $, options as o, save, touch } from './input'
-import { hud } from './hud'
+import { hud, noteHudEvent, resetHudFeedback, type HitKind } from './hud'
 import { create, retry, step } from './sim'
-import { audio, sound } from './audio'
+import { audio, sound, music } from './audio'
 import type { Input } from './types'
 
 const canvas = $<HTMLCanvasElement>('screen'),
@@ -14,6 +14,7 @@ let state = create(o.difficulty),
   paused = false,
   renderer: Awaited<ReturnType<typeof view>>
 let hit = 0,
+  hitKind: HitKind = 'hit',
   hurt = 0,
   checkpoint = 0,
   bank = 0,
@@ -28,6 +29,7 @@ if (import.meta.env.DEV && location.search.includes('pilot')) {
   Object.assign(window, {
     pilot: {
       state: () => state,
+      rendererMetrics: () => renderer?.debugMetrics?.(),
       drive: (i: Partial<Input>, yaw: number, pitch: number) => {
         pilot = i
         Object.assign(state.player, { yaw, pitch })
@@ -71,7 +73,9 @@ function play(mode: 'new' | 'resume' | 'retry') {
   if (mode !== 'resume') {
     state = mode === 'new' ? create(o.difficulty) : retry(state)
     hit = hurt = checkpoint = 0
+    hitKind = 'hit'
     renderer.reset()
+    resetHudFeedback()
   }
   bank = 0
   last = performance.now()
@@ -126,19 +130,20 @@ function guide() {
         ['Sprint / crouch', 'Shift / C'],
         ['Jump / reload', 'Space / R'],
         ['Use relay / extract', 'E'],
+        ['EMP pulse', 'Q · after 5 enemies'],
         ['Pause', 'Esc / P'],
         [
           'Gamepad',
-          'Sticks · RT fire · LT aim · A jump · B crouch · X reload · Y use · L3 sprint · Start pause',
+          'Sticks · RT fire · LT aim · A jump · B crouch · X reload · Y use · L3 sprint · LB EMP · Start pause',
         ],
         [
           'Touch',
-          'Left pad to move, drag right to aim. Push pad fully to sprint.',
+          'Left pad to move, drag right to aim. Push pad fully to sprint. Tap EMP when ready.',
         ],
       ]
         .map(([a, b]) => '<dt>' + a + '</dt><dd>' + b + '</dd>')
         .join('') +
-      '</dl><p>Follow red radar contacts. Clear each sector, then use the yellow marker. Take cover for four seconds to recover.</p>',
+      '</dl><p>Red radar contacts indicate recent enemy fire, not live tracking. Follow amber objective markers. Clear each sector, activate the relay, and defend it through restoration. Five enemy defeats charge a short EMP pulse. Take cover for four seconds to recover.</p>',
     { Back: close },
     close,
   )
@@ -221,7 +226,7 @@ function finish() {
         : 'Your checkpoint is secure.') +
       '<br>' +
       state.kills +
-      ' drones down &nbsp; / &nbsp; ' +
+      ' enemies down &nbsp; / &nbsp; ' +
       Math.floor(state.time) +
       ' seconds</p>',
     won
@@ -258,7 +263,16 @@ function frame(now: number) {
     }
     const cmd = Object.assign(input.poll(state.player, dt), pilot)
     bank += dt
-    hit = Math.max(0, hit - dt * 7)
+    hit = Math.max(
+      0,
+      hit -
+        dt /
+          (hitKind.includes('kill')
+            ? 0.32
+            : hitKind === 'critical'
+              ? 0.24
+              : 0.19),
+    )
     hurt = Math.max(0, hurt - dt * 2)
     checkpoint -= dt
     while (bank >= 1 / 90) {
@@ -267,12 +281,27 @@ function frame(now: number) {
       for (const e of state.events) {
         renderer.event(e, state.player)
         sound(e, state.player)
+        noteHudEvent(e, state)
         if (e.kind === 'damage') hurt = 0.93
-        if (e.kind === 'kill' || e.kind === 'hit') hit = 1
+        if (e.kind === 'kill' || e.kind === 'hit') {
+          // Give defeat confirmation time to read even if the player immediately
+          // hits another enemy. All events remain cosmetic and time based.
+          if (e.kind === 'kill' || !hitKind.includes('kill') || hit < 0.35) {
+            hitKind =
+              e.kind === 'kill'
+                ? e.critical
+                  ? 'critical-kill'
+                  : 'kill'
+                : e.critical
+                  ? 'critical'
+                  : 'hit'
+            hit = 1
+          }
+        }
         if (e.kind === 'use') checkpoint = 2
       }
     }
-    const fov = renderer.render(
+    const camera = renderer.render(
       state,
       cmd,
       dt,
@@ -280,7 +309,8 @@ function frame(now: number) {
       o.reduced,
       o.quality ? 1 : res,
     )
-    hud(state, fov, hit, hurt, checkpoint)
+    hud(state, camera, hit, hitKind, hurt, checkpoint)
+    music(state.stage, state.enemies.length, state.player.reload)
     if (state.status !== 'playing') finish()
   }
   requestAnimationFrame(frame)

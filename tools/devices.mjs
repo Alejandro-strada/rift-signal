@@ -50,7 +50,7 @@ try {
   await page.waitForTimeout(750)
   assert.notEqual(dist, await page.locator('#goal').innerText())
   assert.doesNotMatch(await page.locator('#compass').innerText(), /^N\s+0°/)
-  assert.doesNotMatch(await page.locator('#ammo').innerText(), /24\s*\/ 24/)
+  assert.ok(Number(await page.locator('#ammo strong').innerText()) < 24)
   await press(9, true)
   await page.getByText('Paused', { exact: true }).waitFor()
   console.log(

@@ -21,7 +21,7 @@
         <div class="tag">MISSION &nbsp; 01 &nbsp; / &nbsp; KESTREL STATION</div>
         <h1>RIFT<span>SIGNAL</span></h1>
         <p>
-          Clear the drones. Restore both relays.<br />Reach the extraction zone.
+          Clear the patrols. Restore both relays.<br />Reach the extraction zone.
         </p>
         <nav>
           <button class="primary" id="start" disabled>Loading…</button
@@ -33,16 +33,88 @@
     </main>
     <section id="hud" hidden>
       <div id="shade"></div>
-      <div id="objective"></div>
-      <div id="compass"></div>
+      <div id="objective">
+        <div id="objective-info" aria-live="polite"></div>
+        <div id="relay-progress" hidden>
+          <div class="relay-label">
+            <span id="relay-status">RESTORING</span
+            ><b id="relay-countdown">16 S</b>
+          </div>
+          <div
+            id="relay-track"
+            role="progressbar"
+            aria-label="Relay restoration progress"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="0"
+          >
+            <i></i>
+          </div>
+        </div>
+      </div>
       <button id="pause" aria-label="Pause">Ⅱ</button>
-      <canvas id="radar" width="228" height="228"></canvas>
-      <div id="reticle">+</div>
-      <div id="hit">×</div>
+      <div id="radar-shell">
+        <canvas
+          id="radar"
+          width="228"
+          height="228"
+          aria-label="Local radar with mission markers and recent enemy contact signals"
+        ></canvas>
+        <div id="radar-caption">
+          <span>SENSOR</span><span id="compass"></span><span>22 M</span>
+        </div>
+      </div>
+      <div id="damage-direction" aria-hidden="true">
+        <svg
+          viewBox="0 0 160 160"
+          fill="none"
+          stroke="currentColor"
+          stroke-linecap="round"
+        >
+          <path d="M 43 24 A 67 67 0 0 1 117 24" stroke-width="4" />
+          <path d="M 60 16 A 67 67 0 0 1 100 16" stroke-width="2" />
+        </svg>
+      </div>
+      <div id="reticle" aria-hidden="true"></div>
+      <div id="target-lock" aria-hidden="true" hidden></div>
+      <div id="hit" data-kind="hit" aria-hidden="true">
+        <svg
+          viewBox="0 0 40 40"
+          width="40"
+          height="40"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          stroke-linecap="square"
+        >
+          <path d="M6 6l10 10m18-10L24 16M6 34l10-10m18 10L24 24" />
+          <path class="hit-critical" d="M20 16l4 4-4 4-4-4z" />
+        </svg>
+        <span id="hit-label"></span>
+      </div>
       <div id="notice"></div>
       <div id="goal"></div>
-      <div id="health"></div>
-      <div id="ammo"></div>
+      <div id="health" aria-label="Vital status"></div>
+      <div id="ammo" aria-label="Magazine and tactical equipment status">
+        <div id="ammo-info"></div>
+        <div id="pulse-status" data-state="charging">
+          <svg
+            viewBox="0 0 24 24"
+            width="22"
+            height="22"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            aria-hidden="true"
+          >
+            <path d="M9 8V4h6v4m-7 0h8l2 5v6l-2 2H8l-2-2v-6zM7 13h10M7 17h10M11 4V2h6l3 7"/>
+            <path d="M4 9Q1 14 4 19M20 11q3 3 0 8" stroke-width="1"/>
+          </svg>
+          <div>
+            <span>EMP PULSE</span><i id="charge" aria-hidden="true"></i><b id="pulse-value" aria-live="off">0/5</b>
+          </div>
+        </div>
+      </div>
       <div id="touch">
         <div id="stick"><i></i></div>
         <button data-action="fire">FIRE</button
@@ -50,7 +122,14 @@
         ><button data-action="jump">↑</button
         ><button data-action="use">USE</button
         ><button data-action="reload">R</button
-        ><button data-action="crouch">↓</button>
+        ><button data-action="crouch">↓</button
+        ><button
+          data-action="pulse"
+          aria-label="EMP pulse"
+          aria-disabled="true"
+        >
+          EMP
+        </button>
       </div>
     </section>
     <dialog id="panel"></dialog>

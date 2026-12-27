@@ -13,3 +13,50 @@
 
 ## Remaining work
 The 8/10 visual target is still open for materials, textures, animation and overall polish. The supporting hand is rigid, some facades repeat, and debris has limited shape variety. Future art work should separate the glove rig and add localized wear. No additional maps planned until these checks improve. Native Safari automation was disabled. Physical phones, gamepads, Edge, Opera and sustained GPU performance need device testing. No WebGPU path is enabled. No known blocking mission bug remains in the tested configurations.
+
+## Overhaul development branch (not deployed)
+- Phases 0–4 implemented in separate commits on `feat/bo2-overhaul`; main and live Pages unchanged. See [overhaul QA](QA_OVERHAUL.md) for the test results, browser and mobile checks, visual review, original procedural audio validation and performance measurements.
+- New mission includes 20 drones and two 16-second relay defenses. All 20 unit tests passed; Chromium, Firefox and WebKit completed the actual scripted development mission with 20 defeats, and five production preview smoke configurations passed. The quality target is a polished original browser game; photorealism, physical-device testing and wider-release deployment remain open.
+
+## Phase 1 reference audit on feat/bo2-overhaul
+
+Baseline 25731ae already includes the later mission work. Graphify's render graph and source inspection identify main.frame as the input and fixed-step coordinator, sim as the collision, drone and mission owner, map as the source for two relays and extraction, view and models as the world and weapon renderers, and hud and audio as feedback consumers. The pass covered the original weapon mesh and camera pose first, then line-of-sight targeting and HUD readability, then browser regression checks.
+
+- [Round 1](docs/phase1-audit/round1.md) and [Round 2](docs/phase1-audit/round2.md) were rejected. [Round 3](docs/phase1-audit/round3.md) was rejected at the three-round cap. Each report pairs live Playwright MCP frames with supplied reference identifiers. Reference images are kept outside the repository.
+- Rebuilt the VX-24 hood, glove, receiver and capacitor display in the original Blender generator. Updated hip and sight transforms, added alternating lateral recoil and a projected ADS diamond using simulation cover checks. Addressed HUD blockers with a square radar, integrated heading, translucent telemetry and objective clearance.
+- npm test passed 22 tests. npm run build passed with the bundle size warning. Chrome smoke and the gameplay regression passed, including sprint, dive, hit, critical and kill feedback. Round 3 measured 60.00 FPS over three seconds at 1440 × 810, p95 16.8 ms, zero console errors. Four restarts stayed at 75 geometries, 27 textures, 87 materials and 30 programs. Longer sessions and physical devices remain unverified.
+- Open blocker: [hipfire_round3.png](docs/phase1-audit/hipfire_round3.png) versus AN-94 (418f53db) still shows a narrow rear profile and insufficient wrist and thumb definition. See the final report for minor rail, lock and equipment differences. Further phases await approval. Cargo and Quadrotor references are missing for later audits. No release or deployment.
+
+## Phase 1 extension — Round 4
+
+The user authorized up to three additional rounds. The independent referee [approved Round 4](docs/phase1-audit/round4.md), ending the loop at its first approval. No Phase 2 work or deployment was started in this extension.
+
+- [Hip fire](docs/phase1-audit/hipfire_round4.png) versus AN-94 (418f53db). The updated hip translation, pitch and yaw put the muzzle near 54% across and 51% down. A broader tapered receiver reaches about 85% across. The modeled thumb, palm, wrist binding and shooting hand resolve the previous grip and gap blocker.
+- [ADS](docs/phase1-audit/ads_round4.png) versus M27 Reflex (c12a6eb6). The unchanged ADS transform keeps the thin optic centered. A small front cap remains visible at the lower edge. [Lock](docs/phase1-audit/lock_round4.png) versus Type 25 (466b3e21) shows the reinforced diamond stroke.
+- npm test passed all 22 tests. npm run build passed with a chunk size warning. Chrome smoke and camera, sprint, dive, hit, critical and kill regressions passed on port 5191. The Playwright MCP sample at 1440 × 810 measured 60.00 FPS and 16.7 ms p95 with zero console errors. Four restarts held 77 geometries, 27 textures, 89 materials and 30 programs. This short run does not establish sustained performance on other devices.
+
+## Infantry replacement
+
+All mission waves now use human patrols, scouts and heavy infantry. Original procedural uniforms, articulated legs, movement-driven strides, shoulder-fired weapons, flinch and fall animations replace the flying units. Ground navigation accounts for crates. The three approximate hit volumes use eye height as an anchor. Helmet hits trigger critical feedback and preserve the original difficulty-based hit counts. The EMP still interrupts equipped soldiers. The legacy aircraft remain in the static title illustration only. Phase 2 remains paused.
+
+- Live Playwright evidence at 1440 × 810 includes [patrol](docs/infantry/patrol.png), [approach](docs/infantry/approach.png), [ADS and damage](docs/infantry/aim.png) and [Chromium extraction](docs/infantry/extraction.png). The scripted Chromium mission finished both 16-second defenses, all 20 opponents and extraction in 63.73 simulation seconds without browser errors.
+- npm test passed 24 tests including low-cover movement and body-zone regression cases. Production build passed with the existing chunk warning. Chrome smoke, sprint, dive and hit feedback checks passed. Six restart samples held 74 geometries, 26 textures, 71 materials and 30 programs. Short combat samples measured 56.6 FPS during concurrent mission testing and 60.2 FPS in isolation. No sustained frame-rate guarantee.
+- Hit zones approximate the animated silhouette. Physical devices and other browser engines were not retested for this change.
+
+## Phase 2 — Infantry HUD
+
+[Round 1 rejected](docs/phase2-audit/round1.md). [Round 2 approved](docs/phase2-audit/round2.md). The second report pairs the supplied AN-94, Target Finder and Celerium references with live captures. Improvements include a projected decimal distance marker, close-range radar label separation, compass ticks, an outlined contact, a compact unlimited-reserve readout, and five EMP charge segments with a grenade icon. The icon activates the existing pulse mechanic through the existing controls.
+
+All 24 tests and production build passed with a chunk size warning. Chrome gameplay, controller and compatibility checks passed. Seven simulated touch sizes from 320 × 568 to 1024 × 768 had no detected control and panel overlap. The referee measured 60.00 FPS, p95 16.7 ms, zero errors, 4.01 seconds to regeneration, two EMP stuns and stable resource counts across four restarts. This short sample covered the first relay. Actual touch hardware remains unverified.
+
+## Pending review criteria
+
+Phase 3 requires Celerium, Cargo and Plaza together. Hold its referee audit until Cargo is supplied. Phase 4 now compares only against the user's human-enemy art, replacing the Quadrotor reference. Inspect silhouette, bright optical eye light, warm orange muzzle flash lighting nearby smoke and crisp tracers. Await the designated enemy art and authorization before the Phase 4 review.
+
+## Phase 3 — Playable lighting preview, referee pending
+
+The station has a dusk sky, cool fill, distance haze, worn concrete slabs, drainage slots, hazard paint, revised metal and glass response, cyan edges and amber lane lighting. Covered relay bays use static light spill and one active objective light. Hostile shots use a pooled point light and local halo with smoke tint and a short tracer. Reduced motion suppresses flash lighting. No collision or mission layout changes.
+
+Technical evidence only, with no visual acceptance claim. Playwright MCP captured [patrol](docs/phase3-preview/patrol.png), [approach](docs/phase3-preview/approach.png), [aim](docs/phase3-preview/aim.png) and [incoming fire](docs/phase3-preview/fire.png). Chromium completed both defenses and [extraction](docs/phase3-preview/extraction.png) with 20 defeats in 63.76 simulated seconds. See [Relay B](docs/phase3-preview/relay-b.png). All 24 unit tests, production build and Chrome smoke passed. Vite warned about a 701 kB main chunk. Six restarts held 74 geometries, 27 textures, 72 materials and 30 programs. Local six-second Chrome samples at 1920 × 1080 on Apple M4 Pro measured 60.1 FPS for High and Auto with 16.7 and 16.8 ms p95 respectively. Other devices and longer runs remain unverified.
+
+Phase 3 remains open until the designated Cargo reference can be compared alongside Celerium and Plaza. No Phase 4 verdict or publication.

@@ -9,10 +9,13 @@ export type Input = {
   aim: boolean
   reload: boolean
   use: boolean
+  pulse?: boolean
 }
-export type Drone = Vec & {
+export type Enemy = Vec & {
   hp: number
   id: number
+  kind?: 'standard' | 'scout' | 'heavy'
+  stunned?: number
   lock?: { x: number; z: number }
 }
 export type EventFX = {
@@ -28,8 +31,12 @@ export type EventFX = {
     | 'jump'
     | 'land'
     | 'impact'
+    | 'relay-start'
+    | 'pulse'
   pos: Vec
   end?: Vec
+  enemyId?: number
+  critical?: boolean
 }
 export type State = {
   player: Vec & {
@@ -38,11 +45,19 @@ export type State = {
     hp: number
     ammo: number
     reload: number
+    sprinting: boolean
+    diving: boolean
   }
-  drones: Drone[]
+  enemies: Enemy[]
   stage: number
   time: number
   kills: number
+  relayActive: boolean
+  relayTime: number
+  relayDuration: number
+  streakCharge: number
+  streakReady: boolean
+  pulseTime: number
   status: 'playing' | 'dead' | 'won'
   events: EventFX[]
 }
