@@ -126,7 +126,7 @@ def loft(mat, rings, fabric=False):
 
 # VX-24 receiver and shoulder plate
 piece(black,0,321,-8,92,438,95,14)
-loft(shell, [(0,79,7,45,42),(0,115,10,52,44),(0,164,12,54,44),
+loft(shell, [(0,79,7,58,42),(0,115,10,67,47),(0,164,12,64,46),
              (0,244,12,55,44),(0,277,10,52,43),(0,308,5,49,41)])
 piece(iron,0,414,1,90,208,96,12)
 piece(black,0,423,-38,84,220,59,9)
@@ -164,9 +164,9 @@ for i in range(3):
 piece(black,0,886,33,16,20,10,3)
 
 # Indexed upper rail, open reflex sight and battery meter
-piece(iron,0,561,49,41,389,10,2)
-for i in range(24):
-    piece(black,0,366+i*16,56,52,11,9,2)
+piece(iron,0,505,47,41,277,8,2)
+for i in range(17):
+    piece(black,0,366+i*16,52,52,11,6,2)
 # Continuous reflex hood with a rolled outer edge and a recessed inner lip.
 # Elliptical sides flatten toward the top and bottom of the aperture.
 def hood():
@@ -224,32 +224,50 @@ for row, glyphs in enumerate(('101010101110101','101010100010101','1010010011101
 
 
 # Gloved support hand, articulated knuckle guards and flight sleeve
-# Overlapping tapered fabric folds flow from elbow to palm.
-sleeve = []
-for y,r in [(180,90),(345,84),(375,77),(392,81),(401,82),(413,74),
-            (430,76),(441,70),(458,73),(465,67),(476,69),(491,61),
-            (506,60),(525,55),(550,52),(576,49),(604,45)]:
-    sleeve.append((-80-.61*(576-y), y, -67-.64*(576-y), r*.93, r*1.08))
+# The forearm converges on the wrist below the handguard. The palm
+# rotates upward from the cuff while the fingers curl under the shroud.
+leather = finish('Reinforced palm', '51483a', .04, .61)
+binding = finish('Wrist binding', '201f1d', .06, .55)
+sleeve = [
+    (-252,210,-375,102,115), (-163,330,-276,104,108),
+    (-142,369,-242,100,100), (-133,382,-236,105,107),
+    (-145,395,-213,85,94), (-138,405,-201,90,99),
+    (-129,420,-182,79,90), (-124,435,-172,83,91),
+    (-116,451,-154,72,79), (-106,477,-130,65,73),
+    (-94,497,-117,58,65), (-87,510,-107,54,62)]
 loft(glove, sleeve, True)
-# Raised double seam follows the fabric, with a reinforced wrist panel.
-for shift in (10,17):
-    loft(black, [(x+shift,y,z+h-2,2,3) for x,y,z,w,h in sleeve[:14]])
-for start,end in ((2,6),(6,10),(10,13)):
-    loft(glove, [(x-19,y,z+h-8,23,10) for x,y,z,w,h in sleeve[start:end+1]])
-loft(black,[(-105,548,-45,16,13),(-103,565,-29,19,14),
-            (-100,581,-20,18,12),(-99,591,-19,12,8)])
-for y in (492,500,508,516,524):
-    barrel(black,y,133-(y-492)*.48,10,-80-.61*(576-y),-67-.64*(576-y),32,2)
-loft(glove,[(-96,540,-90,46,51),(-84,568,-69,49,53),(-72,593,-56,45,54),
-            (-63,636,-49,41,51),(-51,672,-46,34,37)],True)
+for shift in (-14,-8):
+    loft(binding, [(x+shift,y,z+h-2,2,3) for x,y,z,w,h in sleeve])
+loft(binding, [(-118,450,-153,74,84),(-116,455,-147,77,86),
+               (-97,496,-111,66,74),(-93,503,-110,59,68)])
+for i in range(5):
+    y = 458+i*8
+    loft(glove, [(x,y+j,z,75-i*2,85-i*2) for j,x,z in
+                 [(0,-115+i*4,-145+i*7),(5,-113+i*4,-141+i*7)]])
+loft(leather,[(-101,487,-120,56,65),(-83,522,-88,58,68),
+              (-66,553,-64,57,69),(-62,581,-47,55,67),
+              (-62,616,-41,48,62),(-55,653,-44,44,52),(-48,685,-47,31,35)],True)
+loft(binding,[(-119,502,-74,16,24),(-119,525,-54,20,35),
+              (-108,565,-38,23,39),(-102,590,-30,18,34),(-93,614,-23,9,17)])
 for i in range(4):
-    y = 590+i*24
-    piece(black,-8,y,-64,91,25,35,10,(0,-9,0),segments=3)
-    piece(glove,49,y,-31,28,24,62,9,(0,12,0),segments=3)
-    barrel(black,y,34,22,-88+i*4,-29,20,5)
-loft(glove,[(-89,561,-42,19,15),(-88,588,-16,26,27),(-75,618,0,23,23),
-            (-63,645,3,21,20),(-59,666,4,18,17),(-57,678,2,12,12),(-56,683,0,4,5)])
-piece(glove,64,378,-110,99,125,105,29,(4,12,0),segments=3)
+    y = 594+i*25
+    piece(binding,-6,y,-65,100,25,36,12,(0,-9,0),segments=4)
+    piece(leather,48,y,-31,28,24,62,10,(0,12,0),segments=3)
+    barrel(glove,y,33,23,-92+i*4,-23,24,6)
+# Thumb pad and flexion crease against the left shoulder of the shroud.
+loft(leather,[(-90,532,-50,20,24),(-95,557,-14,29,37),
+              (-92,581,12,29,33),(-77,607,27,25,25),(-64,627,31,22,23),
+              (-54,651,34,21,20),(-46,674,34,18,17),(-44,684,33,10,11),
+              (-44,687,32,4,5)])
+loft(binding,[(-79,600,24,26,27),(-75,607,27,26,27),(-71,614,29,24,25)])
+loft(glove,[(-64,625,34,23,22),(-53,653,37,21,20),(-47,669,37,18,16),
+            (-45,679,35,12,12),(-43,685,32,5,6)])
+# The shooting hand wraps the vertical grip behind the magazine.
+loft(glove, [(47,245,-193,58,64),(39,297,-154,71,67),(19,340,-127,76,65),
+             (4,380,-113,67,59),(0,412,-105,59,55),(4,441,-103,48,37)])
+for i in range(3):
+    loft(binding, [(-35,365,-89-i*26,14,12),(-44,392,-87-i*26,20,14),
+                   (-43,423,-83-i*26,17,13),(-35,439,-81-i*26,9,9)])
 piece(black,116,282,-188,129,120,268,9,(-52,-22,0),12)
 save('pulse')
 

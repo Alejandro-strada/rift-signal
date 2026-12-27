@@ -84,7 +84,7 @@ export async function models(): Promise<{ gun: Group; drone: Group }> {
   weapon.scene.traverse((child) => {
     if (!(child instanceof Mesh) || child.material.emissive.getHex()) return
     const material = child.material
-    const woven = material.name === 'Ballistic weave'
+    const woven = material.name === 'Ballistic weave' || material.name === 'Wrist binding'
     material.map = material.bumpMap = woven ? fabric : paint
     material.bumpScale = woven ? 0.0004 : 0.00015
   })

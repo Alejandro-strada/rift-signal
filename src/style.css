@@ -456,7 +456,7 @@ dialog nav {
 #target-lock {
   width: 5.5vh;
   height: 5.5vh;
-  border: clamp(1.5px, 0.23vh, 3px) solid #ffb4b4;
+  border: clamp(1.5px, calc(0.23vh + 0.5px), 3.5px) solid #ffb4b4;
   box-shadow: 0 0 2px 1px #d60000, inset 0 0 2px 1px #d60000;
   border-radius: 6%;
 }

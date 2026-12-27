@@ -624,17 +624,17 @@ export async function view(canvas: HTMLCanvasElement) {
     const lowered = 0.14 * m.sprint + 0.22 * m.dive
     const hip = 1 - m.ads
     gun.position.set(
-      -0.035 * hip - 0.19 * m.ads + m.bobX + m.swayX + 0.05 * m.sprint,
+      0.029 * hip - 0.19 * m.ads + m.bobX + m.swayX + 0.05 * m.sprint,
       -0.081 * hip + 0.051 * m.ads + 0.08 * reload + m.bobY + m.swayY + breath - lowered,
       -0.155 * hip - 0.04 * m.ads + m.kick * 0.028 + 0.045 * m.sprint,
     )
     gun.rotation.set(
-      (0.2 + 0.036 * m.kick) * hip -
+      (0.221 + 0.036 * m.kick) * hip -
         reload * 0.1 +
         0.13 * m.sprint +
         0.16 * m.dive +
         m.swayY,
-      0.055 * hip - 0.16 * reload - m.swayX - 0.13 * m.sprint,
+      0.117 * hip - 0.16 * reload - m.swayX - 0.13 * m.sprint,
       -0.27 * reload + 0.15 * m.sprint + 0.21 * m.dive,
     )
     reticle.visible = m.ads > 0.72
