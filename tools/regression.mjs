@@ -5,14 +5,16 @@ import assert from 'node:assert/strict'
 const browser = await chromium.launch({ channel: 'chrome' })
 try {
   const p = await browser.newPage()
+  const references = {
+    previous: 'spawn',
+    overhaul: 'overhaul-spawn',
+    infantry: 'infantry-spawn',
+  }
+  const reference = process.env.REFERENCE || 'infantry'
+  assert.ok(Object.hasOwn(references, reference), 'Unknown spawn reference')
   for (const label of ['home', 'spawn']) {
     const sources = [
-      'tests/reference/' +
-        (label === 'spawn' && process.env.REFERENCE !== 'previous'
-          ? 'overhaul-'
-          : '') +
-        label +
-        '.webp',
+      `tests/reference/${label === 'spawn' ? references[reference] : label}.webp`,
       'test-results/chrome-' + label + '.png',
     ].map(
       (f) =>
