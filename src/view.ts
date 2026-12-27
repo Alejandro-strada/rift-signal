@@ -174,7 +174,7 @@ export async function view(canvas: HTMLCanvasElement) {
   }
   shutter.frustumCulled = false
   gun.add(shutter)
-  const sun = new T.DirectionalLight(0xffecd1, 2.7)
+  const sun = new T.DirectionalLight(0xdaf4ff, 2.05)
   sun.position.set(-3, 5, -2)
   hands.environment = scene.environment
   const flash = new T.PointLight(0xffae51, 0, 1.8)
@@ -185,7 +185,7 @@ export async function view(canvas: HTMLCanvasElement) {
   const flashHalo = lightHalo(glowTexture, 0xff9d42, 0.65)
   flashHalo.scale.setScalar(0.38)
   flash.add(flashHalo)
-  hands.add(gun, sun, new T.HemisphereLight(0xfff8ed, 0xc38765, 1.35))
+  hands.add(gun, sun, new T.HemisphereLight(0xb9e6ff, 0x756557, 1.05))
   const sparks = new T.InstancedMesh(
     new T.BoxGeometry(0.036, 0.036, 0.115),
     glow(0xffc260),
@@ -199,12 +199,18 @@ export async function view(canvas: HTMLCanvasElement) {
     life: 0,
   }))
   const dummy = new T.Object3D()
+  // Reuse one short-lived light for the latest hostile shot. The soft halo
+  // affects only the emitter, avoiding full-frame bloom across the HUD.
+  const fireLight = new T.PointLight(0xff852b, 0, 3.7)
+  const fireHalo = lightHalo(glowTexture, 0xff8a30, 0.86)
+  fireHalo.visible = false
+  scene.add(fireLight, fireHalo)
   const ray = new T.Mesh(
-    new T.CylinderGeometry(0.005, 0.005, 1, 6),
-    glow(0xff1429),
+    new T.CylinderGeometry(0.008, 0.005, 1, 6),
+    glow(0xffbb63),
   )
   ray.material.transparent = true
-  ray.material.opacity = 0.68
+  ray.material.opacity = 0.94
   ray.material.depthWrite = false
   scene.add(ray)
   // Four bounded tracer slots, two nested meshes each. They are only drawn for
@@ -256,7 +262,7 @@ export async function view(canvas: HTMLCanvasElement) {
     )
     sprite.visible = false
     scene.add(sprite)
-    return { sprite, age: 0, lifetime: 0, drift: new V() }
+    return { sprite, age: 0, lifetime: 0, drift: new V(), muzzle: false }
   })
   let traceIndex = 0,
     smokeIndex = 0,
@@ -326,9 +332,10 @@ export async function view(canvas: HTMLCanvasElement) {
     if (e.kind === 'kill') {
       for (let i = 0; i < 2; i++) {
         const puff = smoke[smokeIndex++ % smoke.length]
+        puff.muzzle = false
         puff.age = 0
         puff.lifetime = 0.72 + Math.random() * 0.38
-        puff.sprite.position.set(e.pos.x,0.09,e.pos.z)
+        puff.sprite.position.set(e.pos.x, 0.09, e.pos.z)
         puff.sprite.position.x += (Math.random() - 0.5) * 0.35
         puff.sprite.position.z += (Math.random() - 0.5) * 0.35
         puff.drift.set(
@@ -340,7 +347,15 @@ export async function view(canvas: HTMLCanvasElement) {
     }
     if (e.kind === 'enemy') {
       enemyStart.copy(e.pos)
-      soldiers.muzzle(e.enemyId,enemyStart)
+      soldiers.muzzle(e.enemyId, enemyStart)
+      fireLight.position.copy(enemyStart)
+      fireHalo.position.copy(enemyStart)
+      const puff = smoke[smokeIndex++ % smoke.length]
+      puff.muzzle = true
+      puff.age = 0
+      puff.lifetime = 0.46
+      puff.sprite.position.copy(enemyStart)
+      puff.drift.set(0.19, 0.51, 0.12)
       enemyEnd.copy(e.end ?? p)
       ray.position.lerpVectors(enemyStart, enemyEnd, 0.5)
       ray.scale.y = enemyStart.distanceTo(enemyEnd)
@@ -392,7 +407,7 @@ export async function view(canvas: HTMLCanvasElement) {
       fp.updateProjectionMatrix()
       cam.updateProjectionMatrix()
     }
-    update(t, q)
+    update(t, q, s.stage)
     relays.forEach(({ mat, halo }, i) => {
       const active = i === s.stage
       const complete = i < s.stage
@@ -460,11 +475,23 @@ export async function view(canvas: HTMLCanvasElement) {
       if (!active) continue
       const phase = puff.age / puff.lifetime
       puff.sprite.position.addScaledVector(puff.drift, dt)
-      puff.sprite.scale.setScalar(0.65 + 1.9 * phase)
+      puff.sprite.scale.setScalar(
+        puff.muzzle ? 0.46 + phase * 1.3 : 0.65 + phase * 1.9,
+      )
+      puff.sprite.material.color.setHex(
+        puff.muzzle && phase < 0.24 ? 0xffab55 : 0x99a4ae,
+      )
       puff.sprite.material.opacity =
-        Math.min(1, phase * 6) * (1 - phase) ** 1.4 * 0.45
+        Math.min(1, phase * 12) *
+        (1 - phase) ** 1.4 *
+        (puff.muzzle ? 0.76 : 0.45)
       puff.age += dt
     }
+    const heat = Math.max(0, beam / 0.075)
+    fireLight.intensity = reduced || !q ? 0 : 7.2 * heat
+    fireHalo.visible = heat > 0 && !reduced
+    fireHalo.scale.setScalar(0.65 + heat * 0.7)
+    fireHalo.material.opacity = 0.87 * heat
     ray.visible = beam > 0
     beam -= dt
     const m = motion.update(p, input, dt, reduced)
@@ -483,7 +510,13 @@ export async function view(canvas: HTMLCanvasElement) {
     const hip = 1 - m.ads
     gun.position.set(
       0.029 * hip - 0.19 * m.ads + m.bobX + m.swayX + 0.05 * m.sprint,
-      -0.081 * hip + 0.051 * m.ads + 0.08 * reload + m.bobY + m.swayY + breath - lowered,
+      -0.081 * hip +
+        0.051 * m.ads +
+        0.08 * reload +
+        m.bobY +
+        m.swayY +
+        breath -
+        lowered,
       -0.155 * hip - 0.04 * m.ads + m.kick * 0.028 + 0.045 * m.sprint,
     )
     gun.rotation.set(

@@ -1,11 +1,12 @@
 import * as T from 'three'
+import { goals } from './map'
 
 type Block = { x: number; z: number; w: number; d: number; h: number }
 const { sin, cos, PI } = Math
-const steel = 0x35404a,
+const steel = 0x303d49,
   black = 0x18212a,
   ivory = 0xe8dfcb,
-  rust = 0xf45917,
+  rust = 0xd0591a,
   silver = 0x8e948a
 const V = T.Vector3
 // Detail seeds are deliberately separate from the layout stream. Art changes
@@ -132,7 +133,7 @@ function ground(
   const ctx = canvas(1024, 1920)
   ctx.scale(32, 32)
   ctx.translate(16, 30)
-  ctx.fillStyle = '#dcad7b'
+  ctx.fillStyle = '#778088'
   ctx.fillRect(-16, -30, 32, 60)
   ctx.globalCompositeOperation = 'multiply'
   for (const scale of [32, 16, 4]) {
@@ -142,6 +143,42 @@ function ground(
         ctx.drawImage(grain.map.image, x, z, scale, scale)
   }
   ctx.globalCompositeOperation = 'source-over'
+  // Expansion joints and paired drainage slots in the concrete apron.
+  for (let x = -16; x < 16; x += 2)
+    for (let z = -30; z < 30; z += 3) {
+      ctx.globalAlpha = 0.32
+      ctx.fillStyle = '#10171f'
+      ctx.fillRect(x, z, 0.023, 3)
+      ctx.fillRect(x, z, 2, 0.026)
+      ctx.fillStyle = '#ebf6ff'
+      ctx.globalAlpha = 0.16
+      ctx.fillRect(x + 0.025, z, 0.017, 3)
+      ctx.fillRect(x, z + 0.029, 2, 0.017)
+      if (x === -4 || x === 2) {
+        ctx.fillStyle = '#17232e'
+        ctx.globalAlpha = 0.68
+        for (let i = 0; i < 14; i++)
+          ctx.fillRect(
+            x + (x < 0 ? 1.05 : 0.55),
+            z + 0.2 + i * 0.08,
+            0.4,
+            0.046,
+          )
+      }
+    }
+  // Yellow and charcoal stripes mark loading thresholds. Dust and scratches
+  // are applied afterwards so the stencil wears with the surrounding slab.
+  for (const z of [17.5, 9.5, -4, -13.5, -23]) {
+    ctx.save()
+    ctx.translate(0, z)
+    ctx.transform(1, 0, -0.48, 1, 0, 0)
+    ctx.globalAlpha = 0.78
+    for (let i = -9; i < 9; i++) {
+      ctx.fillStyle = i % 2 ? '#edb53d' : '#161d21'
+      ctx.fillRect(i * 0.28, 0, 0.28, 0.32)
+    }
+    ctx.restore()
+  }
   // Baked wash and tracked-in dust: add no geometry, textures or per-frame work.
   const detail = seeded(0x7294a3)
   for (let i = 0; i < 88; i++) {
@@ -222,10 +259,46 @@ function ground(
     aoMap = grain.aoMap.clone()
   normalMap.repeat.set(9, 17)
   aoMap.repeat.copy(normalMap.repeat)
+  // Static light spill is baked into a single emissive texture shared by all
+  // quality levels. The dark center lane keeps reflected highlights legible.
+  const spill = canvas(512, 960)
+  spill.fillStyle = '#000'
+  spill.fillRect(0, 0, 512, 960)
+  spill.scale(16, 16)
+  spill.translate(16, 30)
+  function pool(x: number, z: number, w: number, d: number, tint: string) {
+    spill.save()
+    spill.translate(x, z)
+    spill.scale(w, d)
+    const light = spill.createRadialGradient(0, 0, 0, 0, 0, 1)
+    light.addColorStop(0, tint)
+    light.addColorStop(0.46, tint + '68')
+    light.addColorStop(1, tint + '00')
+    spill.fillStyle = light
+    spill.fillRect(-1, -1, 2, 2)
+    spill.restore()
+  }
+  for (const sign of [-1, 1])
+    for (let z = -27; z <= 27; z += 6)
+      pool(sign * 2.55, z + 0.5, 1.22, 2.18, '#d08a43')
+  for (const { x, z, w, d, h } of blocks) {
+    if (h <= 3) continue
+    const sign = x < 0 ? 1 : -1
+    pool(x + sign * (w / 2 + 0.32), z, 4.9, d * 0.7, '#5994b7')
+  }
+  for (const { x, z } of goals.slice(0, 2)) {
+    pool(x, z, 4.3, 3.7, '#98b9c7')
+    for (const sign of [-1, 1]) pool(x + sign * 2.25, z, 0.82, 3.1, '#db924b')
+  }
   const sand = new T.Mesh(
     new T.PlaneGeometry(32, 60),
     new T.MeshStandardMaterial({
       map,
+      emissive: 0xffffff,
+      emissiveMap: albedo(spill),
+      emissiveIntensity: 0.56,
+      roughness: 0.58,
+      metalness: 0.19,
       normalMap,
       aoMap,
       roughnessMap: aoMap,
@@ -240,18 +313,18 @@ function ground(
 function atmosphere(scene: T.Scene, random: () => number) {
   const sky = canvas(1024, 512),
     g = sky.createLinearGradient(0, 0, 0, 512)
-  g.addColorStop(0, '#1c536d')
-  g.addColorStop(0.34, '#76a6af')
-  g.addColorStop(0.43, '#bbcfc7')
-  g.addColorStop(0.5, '#ead6b9')
-  g.addColorStop(0.59, '#b8886c')
-  g.addColorStop(1, '#795d4e')
+  g.addColorStop(0, '#071023')
+  g.addColorStop(0.34, '#1b3957')
+  g.addColorStop(0.43, '#526e82')
+  g.addColorStop(0.5, '#b69586')
+  g.addColorStop(0.59, '#4a5567')
+  g.addColorStop(1, '#182637')
   sky.fillStyle = g
   sky.fillRect(0, 0, 1024, 512)
   for (let i = 0; i < 130; i++) {
     const x = random() * 1024,
       y = 95 + random() * 140
-    sky.fillStyle = 'rgba(255,242,214,0.05)'
+    sky.fillStyle = 'rgba(180,210,238,0.023)'
     for (let j = 0; j < 9; j++) {
       sky.beginPath()
       sky.ellipse(
@@ -266,8 +339,8 @@ function atmosphere(scene: T.Scene, random: () => number) {
       sky.fill()
     }
   }
-  const sun = new T.DirectionalLight(0xffe0ba, 3.8)
-  sun.position.set(33, 30, -42)
+  const sun = new T.DirectionalLight(0xffdab3, 2.2)
+  sun.position.set(33, 21, -42)
   const dir = sun.position.clone().normalize()
   const x = 1024 * (0.5 + Math.atan2(dir.z, dir.x) / (2 * PI)),
     y = 512 * (0.5 - Math.asin(dir.y) / PI)
@@ -284,8 +357,12 @@ function atmosphere(scene: T.Scene, random: () => number) {
   scene.background = scene.environment = env
   scene.environmentIntensity = 0.42
   // Haze should separate distant cliffs rather than veil nearby targets.
-  scene.fog = new T.FogExp2(0xd9c0a5, 0.019)
-  scene.add(sun, new T.HemisphereLight(0xc9e4f5, 0xb9987f, 1.02))
+  scene.fog = new T.FogExp2(0x586e82, 0.024)
+  scene.add(sun, new T.HemisphereLight(0xb7dbff, 0x738298, 0.68))
+  // Low cool fill keeps the front of patrols visible against shadowed steel.
+  const fill = new T.DirectionalLight(0xbadfff, 0.72)
+  fill.position.set(-15, 8, 32)
+  scene.add(fill)
   sun.castShadow = true
   Object.assign(sun.shadow.camera, {
     left: -35,
@@ -307,18 +384,20 @@ export function world(scene: T.Scene, blocks: Block[]) {
   const sun = atmosphere(scene, random)
   const grain = patina(random)
   const sand = ground(blocks, grain, random)
+  const bayLight = new T.PointLight(0xc6ebff, 0, 7)
+  scene.add(bayLight)
   scene.add(sand)
   const paint = new T.MeshStandardMaterial({
     ...grain,
-    roughness: 0.84,
-    metalness: 0.16,
+    roughness: 0.55,
+    metalness: 0.36,
     normalScale: new T.Vector2(0.28, 0.28),
   })
   const cladding = new T.MeshStandardMaterial({
     ...grain,
     map: claddingMap(grain),
-    roughness: 0.92,
-    metalness: 0.07,
+    roughness: 0.72,
+    metalness: 0.21,
     normalScale: new T.Vector2(0.32, 0.32),
   })
   // Ceramic sun-control gradient and interior slats beneath the sky reflection.
@@ -338,9 +417,9 @@ export function world(scene: T.Scene, blocks: Block[]) {
   pane.fillRect(214, 0, 48, 256)
   const glass = new T.MeshStandardMaterial({
     map: albedo(pane),
-    roughness: 0.13,
+    roughness: 0.2,
     metalness: 0.5,
-    envMapIntensity: 0.86,
+    envMapIntensity: 1.4,
   })
   const lamp = new T.MeshBasicMaterial({ toneMapped: false })
   const cube = new T.BoxGeometry(),
@@ -436,11 +515,46 @@ export function world(scene: T.Scene, blocks: Block[]) {
     scene.add(panel)
   }
 
+  for (const sign of [-1, 1])
+    for (let z = -27; z <= 27; z += 6) {
+      box(sign * 2.55, 0.009, z + 0.5, 0.16, 0.016, 1.28, black)
+      box(sign * 2.55, 0.019, z + 0.5, 0.065, 0.008, 1, 0xffc879, lamp)
+    }
+  // Cantilevered relay bays leave the existing walking surfaces unobstructed.
+  for (const { x, z } of goals.slice(0, 2)) {
+    const sign = Math.sign(x)
+    const center = x + sign * 1.05
+    box(center, 3.99, z, 6.5, 0.26, 5.6, steel)
+    for (let i = -2; i <= 2; i++) {
+      box(center, 3.81, z + i * 1.21, 6.42, 0.14, 0.18, black)
+      box(center, 3.73, z + i * 1.21, 5.84, 0.028, 0.039, silver)
+    }
+    for (const dir of [-1, 1]) {
+      box(x + dir * 2.25, 0.014, z, 0.175, 0.024, 4.75, black)
+      for (let j = -1; j <= 1; j++)
+        box(
+          x + dir * 2.25,
+          0.029,
+          z + j * 1.55,
+          0.057,
+          0.013,
+          1.21,
+          0xffce7e,
+          lamp,
+        )
+      box(x + dir * 1.55, 3.69, z, 0.4, 0.13, 4.6, steel)
+      box(x + dir * 1.55, 3.61, z, 0.21, 0.032, 4.25, 0xcaf9ff, lamp)
+      box(center, 3.82, z + dir * 2.76, 6.47, 0.34, 0.14, black)
+      box(center, 3.84, z + dir * 2.84, 6.14, 0.048, 0.02, 0xff9a40, lamp)
+    }
+    box(x - sign * 2.16, 3.84, z, 0.17, 0.37, 5.61, steel)
+    box(x - sign * 2.26, 3.83, z, 0.04, 0.058, 5.35, 0x7be7ff, lamp)
+  }
   blocks.forEach(({ x, z, w, d, h }, i) => {
     const building = h > 3
     const base = building
-      ? [ivory, 0xb6b9af, 0xd5ba94, 0x779297][i % 4]
-      : [rust, 0x748784, 0xaf7a42][i % 3]
+      ? [0x8495a1, 0x5f7280, 0x89919a, 0x466078][i % 4]
+      : [rust, 0x566975, 0x916338][i % 3]
     box(x, h / 2, z, w - 0.09, h - 0.08, d - 0.09, base, cladding)
     box(x, 0.16, z, w, 0.32, d, steel)
     box(x, h - 0.09, z, w + 0.045, 0.18, d + 0.045, steel)
@@ -484,7 +598,9 @@ export function world(scene: T.Scene, blocks: Block[]) {
       }
       if (building) {
         const trim = i % 3 === 1 ? steel : rust
-        face(0, 0.63, len - 0.28, 0.68, trim)
+        face(0, 0.25, len * 0.7, 0.045, 0x61deff, 0.13, lamp)
+        face(0, h - 0.24, len - 0.42, 0.036, 0x80dffa, 0.19, lamp)
+        face(0, 0.63, len - 0.28, 0.68, steel)
         if (h > 4) {
           const bays = Math.ceil(len / 1.9)
           const sill = h - 1.94
@@ -859,7 +975,10 @@ export function world(scene: T.Scene, blocks: Block[]) {
   )
   scene.add(dust)
   let previous = -1
-  return (time: number, quality: number) => {
+  return (time: number, quality: number, stage: number) => {
+    const bay = goals[stage]
+    bayLight.position.set(bay.x, 3.34, bay.z + 0.6)
+    bayLight.intensity = quality > 0 ? 21 : 0
     dust.position.set(
       sin(time * 0.24) * 3,
       3 + 0.4 * cos(time * 0.35),

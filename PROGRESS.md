@@ -52,3 +52,11 @@ All 24 tests and production build passed with a chunk size warning. Chrome gamep
 ## Pending review criteria
 
 Phase 3 requires Celerium, Cargo and Plaza together. Hold its referee audit until Cargo is supplied. Phase 4 now compares only against the user's human-enemy art, replacing the Quadrotor reference. Inspect silhouette, bright optical eye light, warm orange muzzle flash lighting nearby smoke and crisp tracers. Await the designated enemy art and authorization before the Phase 4 review.
+
+## Phase 3 — Playable lighting preview, referee pending
+
+The station has a dusk sky, cool fill, distance haze, worn concrete slabs, drainage slots, hazard paint, revised metal and glass response, cyan edges and amber lane lighting. Covered relay bays use static light spill and one active objective light. Hostile shots use a pooled point light and local halo with smoke tint and a short tracer. Reduced motion suppresses flash lighting. No collision or mission layout changes.
+
+Technical evidence only, with no visual acceptance claim. Playwright MCP captured [patrol](docs/phase3-preview/patrol.png), [approach](docs/phase3-preview/approach.png), [aim](docs/phase3-preview/aim.png) and [incoming fire](docs/phase3-preview/fire.png). Chromium completed both defenses and [extraction](docs/phase3-preview/extraction.png) with 20 defeats in 63.76 simulated seconds. See [Relay B](docs/phase3-preview/relay-b.png). All 24 unit tests, production build and Chrome smoke passed. Vite warned about a 701 kB main chunk. Six restarts held 74 geometries, 27 textures, 72 materials and 30 programs. Local six-second Chrome samples at 1920 × 1080 on Apple M4 Pro measured 60.1 FPS for High and Auto with 16.7 and 16.8 ms p95 respectively. Other devices and longer runs remain unverified.
+
+Phase 3 remains open until the designated Cargo reference can be compared alongside Celerium and Plaza. No Phase 4 verdict or publication.
