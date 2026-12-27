@@ -1,0 +1,18 @@
+# Phase 3 referee · Round 3
+
+VERDICT: APPROVED
+
+References are the supplied files, identified by their unique clipboard filename prefixes. Cargo = `89d41681`, Celerium = `942001bc`, Plaza = `0a27ec03`. The referee viewed live captures and references side by side at equal height, preserving aspect ratios. Cargo uses only the 2668 × 1500 inner image from x = 324, y = 64. The red buoy is a color reference.
+
+| Check | Playwright Capture | BO2 Reference | Gap Identified | Severity (Blocker / Minor) | Exact Fix (File/Subsystem) |
+|---|---|---|---|---|---|
+| 1. Paint and hardware | [container_round3.png](container_round3.png) | Cargo | Corrugations show localized chips and dark streaks, with silver clamps and locking rods. Hardware repeats on adjacent faces and the chips are smaller than the reference corner abrasions. | Minor | In src/world.ts vary the end and side panels and concentrate larger chips near corners. |
+| 2. Hazard markings | [hazards_round3.png](hazards_round3.png), [hipfire_round3.png](hipfire_round3.png) | Cargo | Yellow and black diagonal markings remain visible on weathered panels and across the lane. Cargo has broader, less repetitive chevrons at support joints. | Minor | Vary the geometry of selected guard markings in src/world.ts. |
+| 3. Ambient red contrast | [container_round3.png](container_round3.png), [hipfire_round3.png](hipfire_round3.png) | Cargo | Rust-red paint and a warm red-orange control light stand out against blue-black cladding. The buoy has a more saturated red midtone and a brighter halo. The assessment excludes the damage tint. | Minor | If a stronger red cue is desired, shift the small world-space control light in src/world.ts toward red while keeping its halo local. |
+| 4. Atmospheric depth | [depth_round3.png](depth_round3.png), [hipfire_round3.png](hipfire_round3.png) | Cargo | Haze reduces distant dish and tower contrast while leaving the lane and roof edges sharp. The sky bands have less variation than the reference clouds. | Minor | Retain distance fog and vary cloud density in the src/world.ts sky texture. |
+| 5. Light placement | [bay_round3.png](bay_round3.png), [relay_round3.png](relay_round3.png) | Celerium | Dark canopy beams frame a distinct cool pool, terminal shadow and narrow amber strips. Overhead bars are more prominent than the recessed lamps in Celerium. | Minor | Recess ceiling bars slightly into their housings in src/world.ts. |
+| 6. Surface response | [reflection_round3.png](reflection_round3.png), [flash_round3.png](flash_round3.png), [burst_round3.png](burst_round3.png) | Plaza, Celerium | Cyan and warm highlights break across floor texture. The flash stays localized with no broad washout. The area around the terminal shows less uneven wear than Plaza paving. Neither reference supplies a shot timing benchmark. | Minor | Add localized scuff variation near terminal foot traffic in src/world.ts while preserving bounded emissions in src/view.ts. |
+
+Fresh Playwright MCP run on port 5191 at 1440 × 810, default quality. Movement, [ADS](ads_round3.png), damage and three seconds of continuous return fire measured 60.00 FPS, p95 16.7 ms and zero console or page errors. HP reached 73 and recovered after three kills. The pilot approached the crate, hazard lane and first relay before firing a separate burst. Four gameplay restarts each showed 74 geometries, 30 textures, 77 materials and 31 programs after 1.2 seconds of firing and 500 ms settling. This is a bounded resource check on one browser. The verdict covers Phase 3 and the sampled area only.
+
+Other captures: [menu](menu_round3.png), [damage](damage_round3.png), [combat](combat_round3.png).

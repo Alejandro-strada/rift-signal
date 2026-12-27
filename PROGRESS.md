@@ -76,3 +76,7 @@ Chromium completed both relay defenses with reinforcements and EMP activation, t
 The Phase 3 Round 2 verdict covers the previously supplied Cargo slide (61e0aa20). The requested replacement, Cargo_loadscreen_BOII, supersedes it for future comparisons. The standalone file was unavailable at this update. Hold the revised comparison until supplied or identified. Check gantry hazard stripes, container weathering, background fog and the contrast between the red buoy and dark surroundings alongside the existing Celerium and Plaza checks.
 
 For Phase 4, compare standard and flanking infantry with Eric Chiang's Mercs concept (b7ed9b80) for silhouette, vest layering, weapon scale and matte fabric versus camouflage. Compare armored units with the SDC soldier (5eb7193b) for pauldrons, visored helmet, chest rig readability and a small cyan status accent. Retain the separate live checks for optical light, muzzle flash, illuminated smoke and tracers.
+
+## Phase 3 — Replacement Cargo audit
+
+[Round 3 approved](docs/phase3-audit/round3.md). The new attachment (89d41681) supersedes the earlier slide. The referee compared its inner artwork with fresh Playwright MCP captures alongside Celerium and Plaza. The [container](docs/phase3-audit/container_round3.png) has darker red-orange accents than the buoy in the new Cargo reference. The sample measured 60.00 FPS, p95 16.7 ms and zero browser errors. Resource counts stayed constant across four restarts. All 24 tests and production build passed with the existing chunk-size warning. Phase 4 is authorized.
