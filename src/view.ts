@@ -65,7 +65,11 @@ function terminals(scene: T.Scene, map: T.Texture) {
       mesh.receiveShadow = true
       return mesh
     }
-    part(new T.RingGeometry(2.46, 2.55, 64), mat, 0.022).rotation.x =
+    const ring = mat.clone()
+    ring.transparent = true
+    ring.opacity = i === 2 ? 1 : 0.48
+    ring.depthWrite = false
+    part(new T.RingGeometry(2.505, 2.55, 64), ring, 0.022).rotation.x =
       -Math.PI / 2
     if (i === 2) {
       part(new T.RingGeometry(1.3, 1.34, 64), mat, 0.024).rotation.x =
@@ -89,9 +93,9 @@ function terminals(scene: T.Scene, map: T.Texture) {
         [0.65, 0.16, 0.08, metal],
         [0.42, 1.5, 0.85, enamel],
         [0.49, 0.44, 1.35, metal],
-        [0.495, 0.13, 1.35, mat],
+        [0.495, 0.057, 1.35, mat],
         [0.5, 0.1, 1.65, metal],
-        [0.29, 0.08, 1.74, mat],
+        [0.29, 0.046, 1.74, mat],
       ] as const)
         part(new T.CylinderGeometry(r, r, h, 8), m, y)
       for (const sign of [-1, 1])
@@ -102,7 +106,7 @@ function terminals(scene: T.Scene, map: T.Texture) {
     halo.position.set(x, i === 2 ? 0.22 : 1.45, z)
     halo.scale.setScalar(i === 2 ? 1.8 : 1.15)
     scene.add(halo)
-    return { mat, halo }
+    return { mat, halo, ring }
   })
 }
 export async function view(canvas: HTMLCanvasElement) {
@@ -408,11 +412,12 @@ export async function view(canvas: HTMLCanvasElement) {
       cam.updateProjectionMatrix()
     }
     update(t, q, s.stage)
-    relays.forEach(({ mat, halo }, i) => {
+    relays.forEach(({ mat, halo, ring }, i) => {
       const active = i === s.stage
       const complete = i < s.stage
       const color = complete ? 0x42ffd2 : active ? 0xffcb33 : 0x706052
       mat.color.setHex(color)
+      ring.color.copy(mat.color)
       halo.material.color.copy(mat.color)
       halo.visible = active || complete
       const restoring = active && s.relayActive
