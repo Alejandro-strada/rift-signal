@@ -20,3 +20,5 @@ Use landscape on touchscreens. Drag on the right to look. Push the left stick fu
 Use Node 24 or a compatible newer release. Run `npm ci`, then `npm run dev`. For production run `npm test`, `npm run build` and `npm run preview`. Serve the contents of dist over HTTP. No keys, accounts or external asset services are required to play.
 
 See [Testing](TESTING.md), [compatibility](BROWSER_COMPATIBILITY.md), [performance](PERFORMANCE.md), [review](VISUAL_REVIEW.md) and [progress](PROGRESS.md).
+
+![Opening view from the deployed game](tests/reference/spawn.webp)

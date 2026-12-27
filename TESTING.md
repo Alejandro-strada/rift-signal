@@ -8,3 +8,5 @@ Install dependencies with npm ci. Install browser engines with npx playwright in
 5. Run node tools/profile.mjs against preview without simultaneous browser tests. See PERFORMANCE.md. Compare matching screenshots using VISUAL_REVIEW.md. Timings and visual scores require human review.
 
 The GitHub workflow performs clean installation, unit tests, type checking, production build and runtime dependency audit. Browser suites are local. Headless automation does not establish physical controller feel, audio quality or mobile hardware performance.
+
+Run node tools/devices.mjs for synthetic controller, storage and WebGL failure scenarios. After a fresh Chrome smoke run, node tools/regression.mjs compares the title and spawn with compact reference captures from the deployed build. The threshold is a mean absolute RGB channel error below 10 on a 96 × 60 grid. This catches broad composition changes and blank frames. Review small details separately. Set FPS_GATE=55 on the reference machine to make the profile command fail below 55 fps or above 33.4 ms p95.

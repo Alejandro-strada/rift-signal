@@ -6,3 +6,5 @@
 5. Build, publish on GitHub Pages and repeat the smoke checks against production.
 
 Keep one map until browser, performance and visual targets pass. Target 60 fps at 1080p on M4 Pro and independent scores of 8/10 where feasible.
+
+The first mission, regression suite, production build and public deployment have shipped. Keep the art and physical-device gates open as described in PROGRESS.md.

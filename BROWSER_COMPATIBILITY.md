@@ -12,3 +12,5 @@ Test host: macOS, Apple M4 Pro, 24 GB. WebGL 2 required. System audio, storage, 
 | Physical controllers | Unverified. Standard mapping implemented. |
 
 The client shows a compatibility dialog when WebGL 2 is unavailable. Touch defaults to a lighter preset. Use landscape mode. Pointer lock requires a user gesture. A subsequent click can recapture the pointer after a browser-imposed cooldown.
+
+GitHub Pages smoke checks passed in all five tested configurations. Chrome also passed an injected standard controller test for start, movement, camera, fire and pause plus malformed settings recovery and a simulated missing WebGL 2 context. Native Safari WebDriver rejected session creation because remote automation was disabled. No security preferences were changed.
