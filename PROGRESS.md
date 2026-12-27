@@ -80,3 +80,17 @@ For Phase 4, compare standard and flanking infantry with Eric Chiang's Mercs con
 ## Phase 3 — Replacement Cargo audit
 
 [Round 3 approved](docs/phase3-audit/round3.md). The new attachment (89d41681) supersedes the earlier slide. The referee compared its inner artwork with fresh Playwright MCP captures alongside Celerium and Plaza. The [container](docs/phase3-audit/container_round3.png) has darker red-orange accents than the buoy in the new Cargo reference. The sample measured 60.00 FPS, p95 16.7 ms and zero browser errors. Resource counts stayed constant across four restarts. All 24 tests and production build passed with the existing chunk-size warning. Phase 4 is authorized.
+
+## Phase 4 — Human infantry and combat effects
+
+[Round 1 rejected](docs/phase4-audit/round1.md). The referee compared the standard and scout against Mercs and the heavy against SDC. Blockers included similar silhouettes, simplified joints and equipment, and a poorly defined rifle grip. The combat sample ran at 60 FPS with 16.8 ms p95 and no browser errors.
+
+The second pass in src/infantry.ts uses a separate shoulder pivot for the two-handed low-ready pose, two-bone legs with planted boot soles, smaller layered armor, asymmetrical kit, radio equipment, fabric grain, camouflage trousers and an illuminated optical lens. The heavy has a visored helmet and a cyan chest indicator. In src/view.ts hostile and player tracers use separate bounded pools. Local muzzle light tints drifting smoke. Reduced motion suppresses the light and smoke and dims tracers. Neither reference portrait depicts live fire, so combat effects are assessed against the written brief. The existing defense waves, EMP, audio and combat rules are unchanged.
+
+[Round 2 rejected](docs/phase4-audit/round2.md). The referee flagged the lowered rifle in [heavy_round2.png](docs/phase4-audit/heavy_round2.png) versus SDC and [scout_round2.png](docs/phase4-audit/scout_round2.png) versus Mercs. The combat sample measured 60 FPS and 16.8 ms p95 with no errors. A separate Chrome mission reached extraction after both defenses with 20 defeats in 60.9 simulated seconds.
+
+The third pass separates the stock, receiver, raised sight, rail and vented fore-end. The support hand has a shaped palm, individual fingertips and a thumb. The visor and rig have brighter edges. Smoke opacity increased after the flash.
+
+[Round 3 approved](docs/phase4-audit/round3.md). [Scout](docs/phase4-audit/scout_round3.png) versus Mercs and [heavy](docs/phase4-audit/heavy_round3.png) versus SDC show the revised lowered grip and raised optic. [Extreme close range](docs/phase4-audit/grip_round3.png) versus Mercs still exposes simpler sleeves and pouches. [Incoming fire](docs/phase4-audit/tracer_round3.png) and [residual smoke](docs/phase4-audit/lowready_round3.png) document the written VFX criteria. The referee measured 60 FPS and 16.8 ms p95 with zero browser errors. Four restarts held 78 geometries, 32 textures, 93 materials and 31 programs. This short sample does not establish long-term performance.
+
+Final checks passed for 24 unit tests, production build, Chrome smoke, camera, sprint, dive, hit, critical and kill feedback. Chrome completed both defenses with reinforcements and EMP, then [extracted](docs/phase4-audit/extraction.png) after 20 defeats at 61.83 simulated seconds. Vite warned about the 712.43 kB main chunk. No Phase 5 review or publication.

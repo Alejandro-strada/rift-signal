@@ -1,0 +1,18 @@
+# Phase 4 referee · Round 3
+
+VERDICT: APPROVED
+
+References are the supplied files, identified by their unique clipboard filename prefixes. Mercs = `b7ed9b80`, SDC heavy = `5eb7193b`. The referee viewed live captures and references side by side at equal height, preserving aspect ratios. The portraits supply character and equipment evidence only. Optical emission, smoke, flash and tracer behavior are judged against the written brief.
+
+| Check | Playwright Capture | BO2 Reference | Gap Identified | Severity (Blocker / Minor) | Exact Fix (File/Subsystem) |
+|---|---|---|---|---|---|
+| 1. Standard | [standard_round3.png](standard_round3.png), [grip_round3.png](grip_round3.png) | Mercs | Hood, recessed mask, bright optical eye and dark red camouflage are distinct. An extreme crouched view during a flash exposes simplified sleeve folds and boxy belt pouches. | Minor | In src/infantry.ts uniform, bevel the exposed pouch flaps and vary sleeve folds. |
+| 2. Scout | [scout_round3.png](scout_round3.png) | Mercs | Narrow shoulders, antenna, blue-gray hood, diagonal harness and buckle remain visible against the container. The arm fabric has less tonal variation than the portrait. | Minor | In src/infantry.ts vary the sleeve weave while retaining the buckle contrast. |
+| 3. Heavy | [heavy_round3.png](heavy_round3.png) | SDC heavy | Distinct helmet trim, visor, shoulder badges, chest rig, cyan indicator and grounded boots. The static low-ready pose is more upright than the reference running pose. | Minor | If revisiting locomotion, inspect a full running cycle in src/infantry.ts before changing the torso lean. |
+| 4. Rifle and support hand | [heavy_round3.png](heavy_round3.png), [scout_round3.png](scout_round3.png), [lowready_round3.png](lowready_round3.png) | SDC heavy, Mercs | Raised optic, contrasting rail teeth, stepped fore-end, recessed muzzle and glove shapes break up the former flat top. Finger separation is clearest on the angled heavy rifle and less distinct under the scout’s dark sleeve. | Minor | Keep the rail and muzzle geometry. Slightly lighten the scout glove seams in src/infantry.ts. |
+| 5. Flash and smoke | [damage_round3.png](damage_round3.png), [tracer_round3.png](tracer_round3.png), [lowready_round3.png](lowready_round3.png) | Mercs, written VFX brief | The orange flash illuminates the shooter and pavement. A gray plume remains after the shot, briefly softening the close silhouette. | Minor | Preserve the short fade in src/view.ts and monitor visibility in sustained crossfire. |
+| 6. Tracer | [flash_round3.png](flash_round3.png), [tracer_round3.png](tracer_round3.png) | Mercs, written VFX brief | Lateral movement exposes a crisp narrow streak with a brighter core. Its apparent length varies with the viewing angle. | Minor | Preserve camera clearance and the tapered trail in src/view.ts. |
+
+Fresh Playwright MCP runs at 1440 × 810 on the default Vite build. The main route covered [hip-fire](hipfire_round3.png), [ADS](ads_round3.png), damage and three kills before activating relay A. The pilot approached heavy 101 and scout 100 without firing during defense. Separate runs captured frontal and lowered rifles, crouched close-up detail and incoming shots during lateral movement. Three seconds of return fire measured 60.00 FPS, 16.8 ms p95 frame interval and zero console or page errors. Four restarts each yielded 78 geometries, 32 textures, 93 materials and 31 programs after 1.2 seconds firing and 500 ms settling. The verdict covers sampled Phase 4 soldier and VFX states. These runs do not establish long-term memory stability or full mission completion.
+
+Other captures: [menu](menu_round3.png), [damage](damage_round3.png), [combat](combat_round3.png).
