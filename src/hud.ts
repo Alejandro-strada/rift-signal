@@ -237,14 +237,41 @@ export function hud(
   $('health').dataset.level =
     hp < 36 ? 'critical' : hp < 100 ? 'hurt' : 'stable'
   html(
-    'ammo',
+    'ammo-info',
     '<small>VX-24 <span>AUTO</span></small><strong>' +
       String(p.ammo).padStart(2, '0') +
       '</strong> <b>/ 24</b><span class="ammo-caption">MAGAZINE · RELOAD UNL.</span>',
   )
   $('ammo').dataset.level = p.ammo < 6 ? 'low' : 'ready'
+  const pulse = $('pulse-status')
+  const active = s.pulseTime > 0
+  pulse.dataset.state = s.streakReady ? 'ready' : active ? 'active' : 'charging'
+  const touchControls = document.body.classList.contains('touch')
   html(
-    'objective',
+    'pulse-value',
+    s.streakReady
+      ? touchControls
+        ? 'TAP · READY'
+        : 'Q / LB · READY'
+      : active
+        ? Math.ceil(s.pulseTime) + ' S ACTIVE'
+        : s.streakCharge + '/5 CHARGED',
+  )
+  const pulseButton = document.querySelector<HTMLButtonElement>(
+    '[data-action="pulse"]',
+  )!
+  const enabled = String(!s.streakReady)
+  if (pulseButton.getAttribute('aria-disabled') !== enabled)
+    pulseButton.setAttribute('aria-disabled', enabled)
+  if (pulseButton.dataset.state !== pulse.dataset.state)
+    pulseButton.dataset.state = pulse.dataset.state
+  const buttonLabel =
+    active && !s.streakReady ? Math.ceil(s.pulseTime) + ' S' : 'EMP'
+  if (pulseButton.textContent !== buttonLabel)
+    pulseButton.textContent = buttonLabel
+
+  html(
+    'objective-info',
     '<small>SECTOR 0' +
       (s.stage + 1) +
       ' / 03</small><strong>' +
@@ -253,15 +280,31 @@ export function hud(
       (n
         ? n + (n === 1 ? ' drone remaining' : ' drones remaining')
         : s.stage < 2
-          ? 'Activate relay'
+          ? s.relayActive
+            ? 'Defend the relay'
+            : 'Activate relay'
           : 'Enter extraction zone') +
       '</span>',
   )
+  const relay = $('relay-progress')
+  relay.hidden = !s.relayActive
+  if (s.relayActive) {
+    const percentage =
+      clamp01(1 - s.relayTime / Math.max(s.relayDuration, 1)) * 100
+    html('relay-status', s.relayTime > 0 ? 'RESTORING' : 'CLEAR DRONES')
+    html(
+      'relay-countdown',
+      s.relayTime > 0 ? Math.ceil(s.relayTime) + ' S' : '100%',
+    )
+    const track = $('relay-track')
+    track.setAttribute('aria-valuenow', String(Math.round(percentage)))
+    ;(track.firstElementChild as HTMLElement).style.width = percentage + '%'
+  }
   html(
     'notice',
     p.reload
       ? 'RELOADING'
-      : !n && dist <= 2.7
+      : !n && !s.relayActive && dist <= 2.7
         ? (document.body.classList.contains('touch') ? 'USE' : '[ E ]') +
           (s.stage === 2 ? ' EXTRACT' : ' ACTIVATE RELAY')
         : checkpoint > 0

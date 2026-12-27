@@ -22,6 +22,36 @@ const waves = [
     [6, -27],
   ],
 ]
+// Each relay has two scripted arcade waves, with at most four live defenders.
+const defenses = [
+  [
+    [
+      [0, 13],
+      [-7.5, 16],
+    ],
+    [
+      [6, 7],
+      [2, 10],
+    ],
+  ],
+  [
+    [
+      [6, -6],
+      [-3, -10],
+    ],
+    [
+      [6, -18],
+      [-2, -18],
+    ],
+  ],
+]
+const relayDuration = 16
+const pulseDuration = 3
+const streakThreshold = 5
+const checkpointKills = (stage: number) =>
+  waves
+    .slice(0, stage)
+    .reduce((sum, w, i) => sum + w.length + defenses[i].flat().length, 0)
 const solids = [
   ...blocks,
   ...goals.slice(0, 2).map((g) => ({ ...g, w: 1, d: 1, h: 1.8 })),
@@ -127,19 +157,51 @@ type Bot = Drone & {
   target: Point
   lock?: Point
 }
-function wave(stage: number, difficulty: number): Bot[] {
-  return waves[stage].map(([x, z], i) => ({
+function spawnBot(
+  x: number,
+  z: number,
+  id: number,
+  difficulty: number,
+  kind: Drone['kind'] = 'standard',
+  delay = 1.85,
+): Bot {
+  const hp =
+    [3, 4, 5][difficulty] + (kind === 'scout' ? -1 : kind === 'heavy' ? 2 : 0)
+  return {
     x,
     y: 2.42,
     z,
-    id: stage * 10 + i,
-    hp: [3, 4, 5][difficulty],
-    delay: 1.85 + i * 0.48,
+    id,
+    hp,
+    kind,
+    stunned: 0,
+    delay,
     pathTime: 0,
     target: { x, z },
-  }))
+  }
 }
-function start(difficulty: number, stage: number) {
+function wave(stage: number, difficulty: number): Bot[] {
+  return waves[stage].map(([x, z], i) =>
+    spawnBot(x, z, stage * 10 + i, difficulty, 'standard', 1.85 + i * 0.48),
+  )
+}
+function reinforcement(s: Game, index: number) {
+  const positions = defenses[s.stage][index]
+  const kinds = ['scout', 'heavy'] as const
+  s.drones.push(
+    ...positions.map(([x, z], i) =>
+      spawnBot(
+        x,
+        z,
+        100 + s.stage * 10 + index * 2 + i,
+        s.difficulty,
+        kinds[(index + i) % 2],
+        2.4 + i * 0.48,
+      ),
+    ),
+  )
+}
+function start(difficulty: number, stage: number, checkpointCharge = 0) {
   const spawn = stage
     ? { ...goals[stage - 1], z: goals[stage - 1].z + 1.5 }
     : { x: 0, z: 26 }
@@ -147,7 +209,16 @@ function start(difficulty: number, stage: number) {
     difficulty,
     stage,
     time: 0,
-    kills: waves.slice(0, stage).reduce((sum, w) => sum + w.length, 0),
+    kills: checkpointKills(stage),
+    relayActive: false,
+    relayTime: 0,
+    relayDuration,
+    defenseIndex: 0,
+    streakReady: checkpointCharge >= streakThreshold,
+    streakCharge: checkpointCharge,
+    checkpointCharge,
+    pulseTime: 0,
+    pulseHeld: false,
     player: {
       ...spawn,
       y: 1.65,
@@ -182,7 +253,8 @@ export function create(difficulty: number): State {
   return start(difficulty, 0)
 }
 export function retry(state: State): State {
-  const next = start((state as Game).difficulty, state.stage)
+  const game = state as Game
+  const next = start(game.difficulty, state.stage, game.checkpointCharge)
   next.time = state.time
   return next
 }
@@ -329,6 +401,8 @@ function rifle(s: Game, input: Input, dt: number) {
   if (hit) {
     if (--hit.hp <= 0) {
       s.kills++
+      s.streakCharge = Math.min(streakThreshold, s.streakCharge + 1)
+      s.streakReady = s.streakCharge === streakThreshold
       s.drones.splice(s.drones.indexOf(hit), 1)
       emit(s, 'kill', hit, critical)
     } else emit(s, 'hit', hit, critical)
@@ -342,6 +416,12 @@ function rifle(s: Game, input: Input, dt: number) {
 
 function attack(s: Game, d: Bot, dt: number) {
   const p = s.player
+  if (d.stunned && d.stunned > 0) {
+    d.stunned = Math.max(0, d.stunned - dt)
+    d.lock = undefined
+    d.delay = Math.max(1, d.delay)
+    return
+  }
   const range = distance(p, d)
   const sees = range < 24 && cast(d, p.x - d.x, p.y - d.y, p.z - d.z, 1) === 1
   const phase = s.time * 1.5 + d.id
@@ -355,7 +435,9 @@ function attack(s: Game, d: Bot, dt: number) {
   const dist = distance(target, d) || 1
   const dx = (target.x - d.x) / dist,
     dz = (target.z - d.z) / dist
-  const speed = 2.35 + s.difficulty * 0.45 + s.stage * 0.2
+  const speed =
+    (2.35 + s.difficulty * 0.45 + s.stage * 0.2) *
+    (d.kind === 'scout' ? 1.3 : d.kind === 'heavy' ? 0.68 : 1)
   const forward = !sees || range > 11 ? speed : clamp(range - 8, speed)
   const strafe = sees ? Math.cos(phase) * 1.35 : 0
   let vx = dx * forward - dz * strafe,
@@ -393,6 +475,56 @@ function attack(s: Game, d: Bot, dt: number) {
   }
 }
 
+function pulse(s: Game, input: Input, dt: number) {
+  s.pulseTime = Math.max(0, s.pulseTime - dt)
+  const pressed = !!input.pulse && !s.pulseHeld
+  s.pulseHeld = !!input.pulse
+  if (!pressed || !s.streakReady) return
+  s.streakCharge = 0
+  s.streakReady = false
+  s.pulseTime = pulseDuration
+  emit(s, 'pulse', s.player)
+  for (const drone of s.drones) {
+    if (distance(drone, s.player) <= 14) {
+      drone.stunned = pulseDuration
+      drone.lock = undefined
+    }
+  }
+}
+
+function objective(s: Game, input: Input, dt: number) {
+  if (s.relayActive) {
+    s.relayTime = Math.max(0, s.relayTime - dt)
+    if (s.defenseIndex === 1 && s.relayTime <= s.relayDuration / 2) {
+      reinforcement(s, 1)
+      s.defenseIndex = 2
+    }
+    if (s.relayTime > 1e-7 || s.drones.length) return
+    s.relayTime = 0
+    s.relayActive = false
+    s.defenseIndex = 0
+    s.checkpointCharge = s.streakCharge
+    emit(s, 'use', s.player)
+    s.drones = wave(++s.stage, s.difficulty)
+    s.player.hp = 100
+    s.player.ammo = 24
+    s.player.reload = 0
+    return
+  }
+  if (s.drones.length || !input.use || distance(s.player, goals[s.stage]) > 2.7)
+    return
+  if (s.stage === goals.length - 1) {
+    emit(s, 'use', s.player)
+    s.status = 'won'
+    return
+  }
+  s.relayActive = true
+  s.relayTime = s.relayDuration
+  s.defenseIndex = 1
+  reinforcement(s, 0)
+  emit(s, 'relay-start', s.player)
+}
+
 export function step(state: State, input: Input, dt: number) {
   const s = state as Game
   s.events.length = 0
@@ -400,6 +532,7 @@ export function step(state: State, input: Input, dt: number) {
   s.time += dt
   locomotion(s, input, dt)
   rifle(s, input, dt)
+  pulse(s, input, dt)
   for (const d of s.drones) {
     attack(s, d, dt)
     if (s.player.hp === 0) {
@@ -409,19 +542,5 @@ export function step(state: State, input: Input, dt: number) {
   }
   s.regen -= dt
   if (s.regen <= 0) s.player.hp = Math.min(100, s.player.hp + dt * 12)
-  if (
-    !s.drones.length &&
-    input.use &&
-    distance(s.player, goals[s.stage]) <= 2.7
-  ) {
-    emit(s, 'use', s.player)
-    if (s.stage === goals.length - 1) {
-      s.status = 'won'
-      return
-    }
-    s.drones = wave(++s.stage, s.difficulty)
-    s.player.hp = 100
-    s.player.ammo = 24
-    s.player.reload = 0
-  }
+  objective(s, input, dt)
 }

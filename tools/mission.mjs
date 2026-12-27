@@ -118,17 +118,61 @@ try {
       { stage, path },
     )
     console.log(engine, report)
-    assert.equal(report.kills, [3, 7, 12][stage])
+    assert.equal(report.kills, [3, 11, 20][stage])
     await capture('stage-' + stage)
     await page.evaluate(() => window.pilot.drive({ use: true }, 0, 0))
-    await page.waitForFunction(
-      (i) => {
-        const s = window.pilot.state()
-        return i === 2 ? s.status === 'won' : s.stage === i + 1
-      },
-      stage,
-      { timeout: 5000 },
-    )
+    if (stage < 2) {
+      await page.waitForFunction(() => window.pilot.state().relayActive)
+      await capture('defense-' + stage)
+      const defense = await page.evaluate(async (i) => {
+        const pilot = window.pilot
+        const frame = () =>
+          new Promise((resolve) => requestAnimationFrame(resolve))
+        const end = performance.now() + 95000
+        let sawReinforcements = false,
+          pulse = false
+        while (pilot.state().stage === i) {
+          const s = pilot.state(),
+            p = s.player
+          if (s.status !== 'playing' || performance.now() > end) {
+            throw Error(
+              'Relay defense failed: ' +
+                JSON.stringify({
+                  stage: s.stage,
+                  hp: p.hp,
+                  enemies: s.drones.length,
+                  time: s.relayTime,
+                }),
+            )
+          }
+          const d = s.drones[Math.floor(s.time * 2) % s.drones.length]
+          if (d) {
+            sawReinforcements = true
+            const launchPulse =
+              s.streakReady && Math.hypot(d.x - p.x, d.z - p.z) < 10
+            pulse ||= launchPulse
+            pilot.drive(
+              { fire: true, aim: true, pulse: launchPulse },
+              Math.atan2(p.x - d.x, p.z - d.z),
+              Math.atan2(d.y - p.y, Math.hypot(d.x - p.x, d.z - p.z)),
+            )
+          } else pilot.drive({}, p.yaw, p.pitch)
+          await frame()
+        }
+        const s = pilot.state()
+        pilot.drive({}, s.player.yaw, s.player.pitch)
+        return { stage: s.stage, kills: s.kills, sawReinforcements, pulse }
+      }, stage)
+      assert.equal(defense.stage, stage + 1)
+      assert.equal(defense.kills, [7, 15][stage])
+      assert.ok(defense.sawReinforcements)
+      console.log(engine, 'Relay restoration', defense)
+    } else
+      await page.waitForFunction(
+        () => window.pilot.state().status === 'won',
+        null,
+        { timeout: 5000 },
+      )
   }
   await capture('won')
   assert.deepEqual(errors, [])

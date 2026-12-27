@@ -3,7 +3,7 @@ import { view } from './view'
 import { controls, $, options as o, save, touch } from './input'
 import { hud, noteHudEvent, resetHudFeedback, type HitKind } from './hud'
 import { create, retry, step } from './sim'
-import { audio, sound } from './audio'
+import { audio, sound, music } from './audio'
 import type { Input } from './types'
 
 const canvas = $<HTMLCanvasElement>('screen'),
@@ -129,19 +129,20 @@ function guide() {
         ['Sprint / crouch', 'Shift / C'],
         ['Jump / reload', 'Space / R'],
         ['Use relay / extract', 'E'],
+        ['EMP pulse', 'Q · after 5 drones'],
         ['Pause', 'Esc / P'],
         [
           'Gamepad',
-          'Sticks · RT fire · LT aim · A jump · B crouch · X reload · Y use · L3 sprint · Start pause',
+          'Sticks · RT fire · LT aim · A jump · B crouch · X reload · Y use · L3 sprint · LB EMP · Start pause',
         ],
         [
           'Touch',
-          'Left pad to move, drag right to aim. Push pad fully to sprint.',
+          'Left pad to move, drag right to aim. Push pad fully to sprint. Tap EMP when ready.',
         ],
       ]
         .map(([a, b]) => '<dt>' + a + '</dt><dd>' + b + '</dd>')
         .join('') +
-      '</dl><p>Red radar contacts indicate recent drone fire, not live tracking. Follow amber objective markers. Clear each sector, then activate its relay. Take cover for four seconds to recover.</p>',
+      '</dl><p>Red radar contacts indicate recent drone fire, not live tracking. Follow amber objective markers. Clear each sector, activate the relay, and defend it through restoration. Five drone defeats charge a short EMP pulse. Take cover for four seconds to recover.</p>',
     { Back: close },
     close,
   )
@@ -308,6 +309,7 @@ function frame(now: number) {
       o.quality ? 1 : res,
     )
     hud(state, fov, hit, hitKind, hurt, checkpoint)
+    music(state.stage, state.drones.length, state.player.reload)
     if (state.status !== 'playing') finish()
   }
   requestAnimationFrame(frame)

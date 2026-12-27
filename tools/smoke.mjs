@@ -82,7 +82,7 @@ try {
     await p.waitForTimeout(320)
     await p.mouse.up()
     await p.mouse.up({ button: 'right' })
-    assert.ok(!(await p.locator('#ammo').textContent()).includes('24 / 24'))
+    assert.ok(Number(await p.locator('#ammo strong').textContent()) < 24)
     await p.keyboard.press('Escape')
   }
   await p.waitForSelector('dialog[open]')

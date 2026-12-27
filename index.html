@@ -33,7 +33,25 @@
     </main>
     <section id="hud" hidden>
       <div id="shade"></div>
-      <div id="objective" aria-live="polite"></div>
+      <div id="objective">
+        <div id="objective-info" aria-live="polite"></div>
+        <div id="relay-progress" hidden>
+          <div class="relay-label">
+            <span id="relay-status">RESTORING</span
+            ><b id="relay-countdown">16 S</b>
+          </div>
+          <div
+            id="relay-track"
+            role="progressbar"
+            aria-label="Relay restoration progress"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="0"
+          >
+            <i></i>
+          </div>
+        </div>
+      </div>
       <div id="compass"></div>
       <button id="pause" aria-label="Pause">Ⅱ</button>
       <div id="radar-shell">
@@ -75,7 +93,30 @@
       <div id="notice"></div>
       <div id="goal"></div>
       <div id="health" aria-label="Vital status"></div>
-      <div id="ammo" aria-label="Magazine and reload status"></div>
+      <div id="ammo" aria-label="Magazine and tactical equipment status">
+        <div id="ammo-info"></div>
+        <div id="pulse-status" data-state="charging">
+          <svg
+            viewBox="0 0 24 24"
+            width="22"
+            height="22"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            aria-hidden="true"
+          >
+            <rect x="3" y="3" width="18" height="18" rx="2" />
+            <path
+              d="M6 12h3l2-5 2 10 2-5h3"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+          <div>
+            <span>EMP PULSE</span><b id="pulse-value" aria-live="off">0/5</b>
+          </div>
+        </div>
+      </div>
       <div id="touch">
         <div id="stick"><i></i></div>
         <button data-action="fire">FIRE</button
@@ -83,7 +124,14 @@
         ><button data-action="jump">↑</button
         ><button data-action="use">USE</button
         ><button data-action="reload">R</button
-        ><button data-action="crouch">↓</button>
+        ><button data-action="crouch">↓</button
+        ><button
+          data-action="pulse"
+          aria-label="EMP pulse"
+          aria-disabled="true"
+        >
+          EMP
+        </button>
       </div>
     </section>
     <dialog id="panel"></dialog>
