@@ -14,3 +14,6 @@ Test host: macOS, Apple M4 Pro, 24 GB. WebGL 2 required. System audio, storage, 
 The client shows a compatibility dialog when WebGL 2 is unavailable. Touch defaults to a lighter preset. Use landscape mode. Pointer lock requires a user gesture. A subsequent click can recapture the pointer after a browser-imposed cooldown.
 
 GitHub Pages smoke checks passed in all five tested configurations. Chrome also passed an injected standard controller test for start, movement, camera, fire and pause plus malformed settings recovery and a simulated missing WebGL 2 context. Native Safari WebDriver rejected session creation because remote automation was disabled. No security preferences were changed.
+
+## Overhaul branch
+The local production preview passes Chromium, installed Chrome, Firefox, WebKit and emulated WebKit touch smoke checks. Actual scripted full mission completed on Chromium, Firefox and WebKit with 20 drones defeated. Compact touch HUD was checked at 320×568, 390×844, 844×390 and 568×320 after correcting overlaps. No additional native devices were verified. See [QA_OVERHAUL.md](QA_OVERHAUL.md).

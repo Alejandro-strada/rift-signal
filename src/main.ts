@@ -29,6 +29,7 @@ if (import.meta.env.DEV && location.search.includes('pilot')) {
   Object.assign(window, {
     pilot: {
       state: () => state,
+      rendererMetrics: () => renderer?.debugMetrics?.(),
       drive: (i: Partial<Input>, yaw: number, pitch: number) => {
         pilot = i
         Object.assign(state.player, { yaw, pitch })

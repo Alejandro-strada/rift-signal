@@ -13,3 +13,7 @@
 
 ## Remaining work
 The 8/10 visual target is still open for materials, textures, animation and overall polish. The supporting hand is rigid, some facades repeat, and debris has limited shape variety. Future art work should separate the glove rig and add localized wear. No additional maps planned until these checks improve. Native Safari automation was disabled. Physical phones, gamepads, Edge, Opera and sustained GPU performance need device testing. No WebGPU path is enabled. No known blocking mission bug remains in the tested configurations.
+
+## Overhaul development branch (not deployed)
+- Phases 0–4 implemented in separate commits on `feat/bo2-overhaul`; main and live Pages unchanged. See [overhaul QA](QA_OVERHAUL.md) for the test results, browser and mobile checks, visual review, original procedural audio validation and performance measurements.
+- New mission includes 20 drones and two 16-second relay defenses. All 20 unit tests passed; Chromium, Firefox and WebKit completed the actual scripted development mission with 20 defeats, and five production preview smoke configurations passed. The quality target is a polished original browser game; photorealism, physical-device testing and wider-release deployment remain open.

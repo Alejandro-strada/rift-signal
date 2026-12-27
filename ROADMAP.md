@@ -8,3 +8,6 @@
 Keep one map until browser, performance and visual targets pass. Target 60 fps at 1080p on M4 Pro and independent scores of 8/10 where feasible.
 
 The first mission, regression suite, production build and public deployment have shipped. Keep the art and physical-device gates open as described in PROGRESS.md.
+
+## Overhaul branch
+The first five-phase improvement pass is tracked in [OVERHAUL.md](OVERHAUL.md) and verified in [QA_OVERHAUL.md](QA_OVERHAUL.md). The public release remains unchanged. Next visual targets: further differentiate distant drone silhouettes, diversify building surfaces and enrich the first-person supporting-hand/model animation. Test native mobile and physical controllers before a wider release.

@@ -654,6 +654,28 @@ export async function view(canvas: HTMLCanvasElement) {
   return {
     render,
     event,
+    ...(import.meta.env.DEV
+      ? {
+          debugMetrics() {
+            const materials = new Set<T.Material>()
+            for (const root of [scene, hands])
+              root.traverse((object) => {
+                if ('material' in object) {
+                  const material = (object as T.Mesh).material
+                  for (const item of Array.isArray(material)
+                    ? material
+                    : [material])
+                    materials.add(item)
+                }
+              })
+            return {
+              ...gl.info.memory,
+              materials: materials.size,
+              programs: gl.info.programs?.length ?? 0,
+            }
+          },
+        }
+      : {}),
     reset() {
       burst = flinch = beam = 0
       motion.reset()
