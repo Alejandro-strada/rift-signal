@@ -8,6 +8,12 @@ const steel = 0x35404a,
   rust = 0xf45917,
   silver = 0x8e948a
 const V = T.Vector3
+// Detail seeds are deliberately separate from the layout stream. Art changes
+// must never move cover, terrain, signs or other deterministic geometry.
+function seeded(seed: number) {
+  return () =>
+    (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
+}
 function canvas(w: number, h = w) {
   const c = document.createElement('canvas')
   c.width = w
@@ -57,7 +63,7 @@ function patina(random: () => number, size = 512) {
     const x = i % size,
       y = i - x,
       f = height[i]
-    const c = 224 + f * 24
+    const c = 224 + f * 28
     p.data.set([c, c, c, 255], i * 4)
     n.data.set(
       [
@@ -68,7 +74,7 @@ function patina(random: () => number, size = 512) {
       ],
       i * 4,
     )
-    o.data.set([242 + f * 23, 210 + f * 38, 0, 255], i * 4)
+    o.data.set([242 + f * 24, 216 + f * 38, 0, 255], i * 4)
   }
   paint.putImageData(p, 0, 0)
   normal.putImageData(n, 0, 0)
@@ -78,6 +84,44 @@ function patina(random: () => number, size = 512) {
     aoMap = new T.CanvasTexture(orm.canvas)
   for (const m of [map, normalMap, aoMap]) m.wrapS = m.wrapT = T.RepeatWrapping
   return { map, normalMap, aoMap, roughnessMap: aoMap }
+}
+
+// Windblown dust collects along panel bases; streaks and abrasion lift exposed
+// edges. The atlas is sampled by all cladding boxes, with one instanced draw.
+function claddingMap(grain: ReturnType<typeof patina>) {
+  const ctx = canvas(512),
+    random = seeded(0x442a11)
+  ctx.drawImage(grain.map.image, 0, 0, 512, 512)
+  const wear = ctx.createLinearGradient(0, 0, 0, 512)
+  wear.addColorStop(0, 'rgba(255,250,235,.18)')
+  wear.addColorStop(0.13, 'rgba(30,40,43,.13)')
+  wear.addColorStop(0.43, 'rgba(26,31,34,0)')
+  wear.addColorStop(0.7, 'rgba(95,84,64,.06)')
+  wear.addColorStop(1, 'rgba(87,66,43,.37)')
+  ctx.fillStyle = wear
+  ctx.fillRect(0, 0, 512, 512)
+  for (let i = 0; i < 95; i++) {
+    const x = random() * 512,
+      y = random() * 512,
+      width = 0.5 + random() * 7,
+      length = 5 + random() ** 2 * 135
+    const runoff = ctx.createLinearGradient(0, y, 0, y + length)
+    runoff.addColorStop(0, 'rgba(49,49,39,.22)')
+    runoff.addColorStop(1, 'rgba(49,49,39,0)')
+    ctx.fillStyle = runoff
+    ctx.fillRect(x, y, width, length)
+  }
+  for (let i = 0; i < 260; i++) {
+    const x = random() * 512,
+      y = random() < 0.62 ? 435 + random() * 77 : random() * 512
+    const width = 0.6 + random() ** 3 * 14,
+      height = 0.6 + random() ** 3 * 6
+    ctx.fillStyle = 'rgba(38,37,35,.25)'
+    ctx.fillRect(x, y, width, height)
+    ctx.fillStyle = 'rgba(255,243,208,.21)'
+    ctx.fillRect(x, y + height, width, 0.75)
+  }
+  return albedo(ctx)
 }
 
 function ground(
@@ -98,6 +142,48 @@ function ground(
         ctx.drawImage(grain.map.image, x, z, scale, scale)
   }
   ctx.globalCompositeOperation = 'source-over'
+  // Baked wash and tracked-in dust: add no geometry, textures or per-frame work.
+  const detail = seeded(0x7294a3)
+  for (let i = 0; i < 88; i++) {
+    const x = detail() * 32 - 16,
+      z = detail() * 60 - 30
+    const radius = 0.7 + detail() ** 2 * 4.2
+    const wash = ctx.createRadialGradient(x, z, 0, x, z, radius)
+    wash.addColorStop(
+      0,
+      i % 3 === 0 ? 'rgba(244,229,186,.27)' : 'rgba(91,65,43,.21)',
+    )
+    wash.addColorStop(1, 'rgba(103,79,54,0)')
+    ctx.globalAlpha = 1
+    ctx.fillStyle = wash
+    ctx.fillRect(x - radius, z - radius, radius * 2, radius * 2)
+  }
+  // Worn utility corridor with an original, restrained chevron stencil.
+  ctx.globalAlpha = 0.27
+  ctx.strokeStyle = '#5f6257'
+  ctx.lineWidth = 0.025
+  ctx.beginPath()
+  for (const x of [-2.7, 2.7]) {
+    ctx.moveTo(x, -30)
+    ctx.lineTo(x, 30)
+  }
+  for (let z = -27; z < 30; z += 6) {
+    ctx.moveTo(-2.7, z)
+    ctx.lineTo(2.7, z)
+  }
+  ctx.stroke()
+  ctx.globalAlpha = 0.43
+  ctx.strokeStyle = '#f1deb7'
+  ctx.lineWidth = 0.09
+  for (const z of [24, 6, -17]) {
+    for (let i = 0; i < 2; i++) {
+      ctx.beginPath()
+      ctx.moveTo(-0.42, z + i * 0.43)
+      ctx.lineTo(0, z - 0.32 + i * 0.43)
+      ctx.lineTo(0.42, z + i * 0.43)
+      ctx.stroke()
+    }
+  }
   for (let i = 0; i < 6500; i++) {
     ctx.fillStyle = random() < 0.6 ? '#754328' : '#ffeac2'
     ctx.globalAlpha = random() * 0.32
@@ -154,12 +240,12 @@ function ground(
 function atmosphere(scene: T.Scene, random: () => number) {
   const sky = canvas(1024, 512),
     g = sky.createLinearGradient(0, 0, 0, 512)
-  g.addColorStop(0, '#176282')
-  g.addColorStop(0.34, '#55a5b9')
-  g.addColorStop(0.43, '#afd2ce')
-  g.addColorStop(0.5, '#ffdfb9')
-  g.addColorStop(0.59, '#be7857')
-  g.addColorStop(1, '#795140')
+  g.addColorStop(0, '#1c536d')
+  g.addColorStop(0.34, '#76a6af')
+  g.addColorStop(0.43, '#bbcfc7')
+  g.addColorStop(0.5, '#ead6b9')
+  g.addColorStop(0.59, '#b8886c')
+  g.addColorStop(1, '#795d4e')
   sky.fillStyle = g
   sky.fillRect(0, 0, 1024, 512)
   for (let i = 0; i < 130; i++) {
@@ -180,8 +266,8 @@ function atmosphere(scene: T.Scene, random: () => number) {
       sky.fill()
     }
   }
-  const sun = new T.DirectionalLight(0xffddac, 3.55)
-  sun.position.set(33, 32, -42)
+  const sun = new T.DirectionalLight(0xffe0ba, 3.8)
+  sun.position.set(33, 30, -42)
   const dir = sun.position.clone().normalize()
   const x = 1024 * (0.5 + Math.atan2(dir.z, dir.x) / (2 * PI)),
     y = 512 * (0.5 - Math.asin(dir.y) / PI)
@@ -196,9 +282,10 @@ function atmosphere(scene: T.Scene, random: () => number) {
   const env = albedo(sky)
   env.mapping = T.EquirectangularReflectionMapping
   scene.background = scene.environment = env
-  scene.environmentIntensity = 0.46
-  scene.fog = new T.FogExp2(0xedc4a0, 0.015)
-  scene.add(sun, new T.HemisphereLight(0xe6f5ff, 0xe7b49e, 1.15))
+  scene.environmentIntensity = 0.42
+  // Haze should separate distant cliffs rather than veil nearby targets.
+  scene.fog = new T.FogExp2(0xd9c0a5, 0.019)
+  scene.add(sun, new T.HemisphereLight(0xc9e4f5, 0xb9987f, 1.02))
   sun.castShadow = true
   Object.assign(sun.shadow.camera, {
     left: -35,
@@ -210,14 +297,13 @@ function atmosphere(scene: T.Scene, random: () => number) {
   })
   sun.shadow.camera.updateProjectionMatrix()
   sun.shadow.bias = -0.00018
-  sun.shadow.normalBias = 0.032
+  sun.shadow.normalBias = 0.028
+  sun.shadow.radius = 2
   return sun
 }
 
 export function world(scene: T.Scene, blocks: Block[]) {
-  let seed = 397
-  const random = () =>
-    (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
+  const random = seeded(397)
   const sun = atmosphere(scene, random)
   const grain = patina(random)
   const sand = ground(blocks, grain, random)
@@ -227,6 +313,13 @@ export function world(scene: T.Scene, blocks: Block[]) {
     roughness: 0.84,
     metalness: 0.16,
     normalScale: new T.Vector2(0.28, 0.28),
+  })
+  const cladding = new T.MeshStandardMaterial({
+    ...grain,
+    map: claddingMap(grain),
+    roughness: 0.92,
+    metalness: 0.07,
+    normalScale: new T.Vector2(0.32, 0.32),
   })
   // Ceramic sun-control gradient and interior slats beneath the sky reflection.
   const pane = canvas(256)
@@ -348,7 +441,7 @@ export function world(scene: T.Scene, blocks: Block[]) {
     const base = building
       ? [ivory, 0xb6b9af, 0xd5ba94, 0x779297][i % 4]
       : [rust, 0x748784, 0xaf7a42][i % 3]
-    box(x, h / 2, z, w - 0.09, h - 0.08, d - 0.09, base)
+    box(x, h / 2, z, w - 0.09, h - 0.08, d - 0.09, base, cladding)
     box(x, 0.16, z, w, 0.32, d, steel)
     box(x, h - 0.09, z, w + 0.045, 0.18, d + 0.045, steel)
     for (const s of [-1, 1]) {
@@ -741,7 +834,8 @@ export function world(scene: T.Scene, blocks: Block[]) {
       m.setMatrixAt(i, matrix)
       m.setColorAt(i, colors[i])
     })
-    m.castShadow = geometry !== chips && material === paint
+    m.castShadow =
+      geometry !== chips && (material === paint || material === cladding)
     m.receiveShadow = true
     scene.add(m)
     if (geometry === chips) pebbles = m
@@ -785,6 +879,8 @@ export function world(scene: T.Scene, blocks: Block[]) {
     }
     sand.material.map!.anisotropy = [1, 2, 4, 8][quality]
     sand.material.map!.needsUpdate = true
-    scene.environmentIntensity = quality > 0 ? 0.46 : 0.33
+    cladding.map!.anisotropy = [1, 2, 4, 8][quality]
+    cladding.map!.needsUpdate = true
+    scene.environmentIntensity = quality > 0 ? 0.42 : 0.32
   }
 }

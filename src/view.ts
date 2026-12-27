@@ -1,48 +1,87 @@
-import * as T from "three";
-import { models } from "./models";
-import { world } from "./world";
-import { blocks, goals } from "./map";
-import type { State, EventFX, Input } from "./types";
-import { viewMotion } from "./view-motion";
+import * as T from 'three'
+import { models } from './models'
+import { world } from './world'
+import { blocks, goals } from './map'
+import type { State, EventFX, Input } from './types'
+import { viewMotion } from './view-motion'
 
-const V = T.Vector3;
+const V = T.Vector3
 const glow = (color: number) =>
-  new T.MeshBasicMaterial({ color, toneMapped: false });
-function terminals(scene: T.Scene) {
+  new T.MeshBasicMaterial({ color, toneMapped: false })
+// Soft emission from local, depth-tested sprites keeps the glow bounded to
+// actual emitters without an additional render target / full screen blur.
+function glowMap(smoke = false) {
+  const size = 32
+  const rgba = new Uint8Array(size * size * 4)
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const dx = ((x + 0.5) / size) * 2 - 1
+      const dy = ((y + 0.5) / size) * 2 - 1
+      const r = Math.hypot(dx, dy)
+      const organic = smoke
+        ? 0.83 + 0.17 * Math.sin(dx * 16 + dy * 9) * Math.sin(dy * 15 - dx * 8)
+        : 1
+      const a = Math.round(
+        255 * Math.max(0, 1 - r) ** (smoke ? 1.65 : 2.5) * organic,
+      )
+      const i = (y * size + x) * 4
+      rgba[i] = rgba[i + 1] = rgba[i + 2] = 255
+      rgba[i + 3] = a
+    }
+  }
+  const map = new T.DataTexture(rgba, size, size)
+  map.minFilter = map.magFilter = T.LinearFilter
+  map.needsUpdate = true
+  return map
+}
+function lightHalo(map: T.Texture, color: number, opacity: number) {
+  return new T.Sprite(
+    new T.SpriteMaterial({
+      map,
+      color,
+      opacity,
+      transparent: true,
+      blending: T.AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false,
+    }),
+  )
+}
+function terminals(scene: T.Scene, map: T.Texture) {
   const metal = new T.MeshStandardMaterial({
     color: 0x232d32,
     metalness: 0.62,
     roughness: 0.33,
-  });
-  const enamel = new T.MeshStandardMaterial({ color: 0xf15a13 });
+  })
+  const enamel = new T.MeshStandardMaterial({ color: 0xf15a13 })
   return goals.map(({ x, z }, i) => {
-    const mat = glow(0xffba36);
+    const mat = glow(0xffba36)
     function part(geo: T.BufferGeometry, m: T.Material, y: number) {
-      const mesh = new T.Mesh(geo, m);
-      mesh.position.set(x, y, z);
-      scene.add(mesh);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      return mesh;
+      const mesh = new T.Mesh(geo, m)
+      mesh.position.set(x, y, z)
+      scene.add(mesh)
+      mesh.castShadow = true
+      mesh.receiveShadow = true
+      return mesh
     }
     part(new T.RingGeometry(2.46, 2.55, 64), mat, 0.022).rotation.x =
-      -Math.PI / 2;
+      -Math.PI / 2
     if (i === 2) {
       part(new T.RingGeometry(1.3, 1.34, 64), mat, 0.024).rotation.x =
-        -Math.PI / 2;
+        -Math.PI / 2
       for (let n = 0; n < 8; n++) {
         const post = part(
           new T.CylinderGeometry(0.09, 0.12, 0.28, 8),
           metal,
           0.14,
-        );
-        post.position.x += Math.sin((n * Math.PI) / 4) * 2.5;
-        post.position.z += Math.cos((n * Math.PI) / 4) * 2.5;
+        )
+        post.position.x += Math.sin((n * Math.PI) / 4) * 2.5
+        post.position.z += Math.cos((n * Math.PI) / 4) * 2.5
         part(
           new T.CylinderGeometry(0.08, 0.08, 0.07, 8),
           mat,
           0.31,
-        ).position.set(post.position.x, 0.31, post.position.z);
+        ).position.set(post.position.x, 0.31, post.position.z)
       }
     } else {
       for (const [r, h, y, m] of [
@@ -53,157 +92,280 @@ function terminals(scene: T.Scene) {
         [0.5, 0.1, 1.65, metal],
         [0.29, 0.08, 1.74, mat],
       ] as const)
-        part(new T.CylinderGeometry(r, r, h, 8), m, y);
+        part(new T.CylinderGeometry(r, r, h, 8), m, y)
       for (const sign of [-1, 1])
         part(new T.BoxGeometry(0.12, 1.65, 0.32), metal, 0.89).position.x +=
-          sign * 0.45;
+          sign * 0.45
     }
-    return mat;
-  });
+    const halo = lightHalo(map, 0xffba36, 0.55)
+    halo.position.set(x, i === 2 ? 0.22 : 1.45, z)
+    halo.scale.setScalar(i === 2 ? 1.8 : 1.15)
+    scene.add(halo)
+    return { mat, halo }
+  })
 }
 export async function view(canvas: HTMLCanvasElement) {
   const gl = new T.WebGLRenderer({
     canvas,
-    antialias: !matchMedia("(pointer:coarse)").matches,
-    powerPreference: "high-performance",
-  });
-  gl.autoClear = false;
-  gl.toneMapping = T.ACESFilmicToneMapping;
-  gl.shadowMap.type = T.PCFShadowMap;
+    antialias: !matchMedia('(pointer:coarse)').matches,
+    powerPreference: 'high-performance',
+  })
+  gl.autoClear = false
+  gl.toneMapping = T.ACESFilmicToneMapping
+  gl.shadowMap.type = T.PCFShadowMap
   const scene = new T.Scene(),
     hands = new T.Scene(),
     cam = new T.PerspectiveCamera(70, 1, 0.06, 180),
-    fp = new T.PerspectiveCamera(70, 1, 0.01, 5);
-  const load = models();
+    fp = new T.PerspectiveCamera(70, 1, 0.01, 5)
+  const load = models()
+  const glowTexture = glowMap()
+  const smokeTexture = glowMap(true)
   const update = world(scene, blocks),
-    relays = terminals(scene);
-  const { gun, drone } = await load;
-  const motion = viewMotion();
+    relays = terminals(scene, glowTexture)
+  const { gun, drone } = await load
+  const motion = viewMotion()
   // Original fictional optical frame already exists in pulse.glb. The red dot is
   // drawn inside its unobstructed center and never changes the simulation ray.
-  const reticle = new T.Group();
-  reticle.position.set(0.19, -0.079, -0.414);
+  const reticle = new T.Group()
+  reticle.position.set(0.19, -0.079, -0.414)
   const dot = new T.MeshBasicMaterial({
     color: 0xff4524,
     transparent: true,
     depthWrite: false,
     toneMapped: false,
-  });
-  const halo = new T.MeshBasicMaterial({
-    color: 0xff542b,
-    transparent: true,
-    depthWrite: false,
-    toneMapped: false,
-  });
-  reticle.add(new T.Mesh(new T.CircleGeometry(0.0016, 14), dot));
-  const glowRing = new T.Mesh(new T.CircleGeometry(0.0038, 14), halo);
-  glowRing.position.z = -0.0001;
-  reticle.add(glowRing);
-  reticle.visible = false;
-  gun.add(reticle);
+  })
+  reticle.add(new T.Mesh(new T.CircleGeometry(0.0016, 14), dot))
+  const opticHalo = lightHalo(glowTexture, 0xff542b, 0.6)
+  opticHalo.position.z = -0.0001
+  opticHalo.scale.setScalar(0.013)
+  reticle.add(opticHalo)
+  reticle.visible = false
+  gun.add(reticle)
   const bots = Array.from({ length: 5 }, () => {
-    const m = drone.clone();
-    scene.add(m);
-    return m;
-  });
+    const m = drone.clone()
+    scene.add(m)
+    return m
+  })
   // Sliding shutters cover the illuminated capacitor bars as each bank discharges.
   const shutter = new T.InstancedMesh(
     new T.BoxGeometry(0.0117, 0.017, 0.004),
     glow(0x283236),
     6,
-  );
-  const plate = new T.Object3D();
+  )
+  const plate = new T.Object3D()
   for (let i = 0; i < 6; i++) {
-    plate.position.set(0.218 - i * 0.011, -0.114, -0.332);
-    plate.rotation.x = -0.56;
-    plate.updateMatrix();
-    shutter.setMatrixAt(i, plate.matrix);
+    plate.position.set(0.218 - i * 0.011, -0.114, -0.332)
+    plate.rotation.x = -0.56
+    plate.updateMatrix()
+    shutter.setMatrixAt(i, plate.matrix)
   }
-  shutter.frustumCulled = false;
-  gun.add(shutter);
+  shutter.frustumCulled = false
+  gun.add(shutter)
   const lens = bots.map(
     (b) => b.children.find((c) => c instanceof T.Sprite) as T.Sprite,
-  );
-  const pulse = new T.Sprite(lens[0].material.clone());
-  pulse.visible = false;
-  scene.add(pulse);
+  )
+  const pulse = new T.Sprite(lens[0].material.clone())
+  pulse.visible = false
+  scene.add(pulse)
   const debris = new T.InstancedMesh(
     new T.DodecahedronGeometry(0.12),
     new T.MeshStandardMaterial({ color: 0x4a3930 }),
     18,
-  );
-  debris.frustumCulled = false;
-  scene.add(debris);
-  const bits = Array.from({ length: 18 }, () => ({ v: new V(), p: new V() }));
-  const hurtAt = new V();
+  )
+  debris.frustumCulled = false
+  scene.add(debris)
+  const bits = Array.from({ length: 18 }, () => ({ v: new V(), p: new V() }))
+  const hurtAt = new V()
   let burst = 0,
-    flinch = 0;
-  const sun = new T.DirectionalLight(0xffecd1, 2.7);
-  sun.position.set(-3, 5, -2);
-  hands.environment = scene.environment;
-  const flash = new T.PointLight(0xffae51, 0, 1.8);
-  flash.position.set(0.19, -0.186, -0.98);
-  gun.add(flash);
-  const flare = new T.Mesh(new T.OctahedronGeometry(0.074), glow(0xffe297));
-  flash.add(flare);
-  hands.add(gun, sun, new T.HemisphereLight(0xfff8ed, 0xc38765, 1.35));
+    flinch = 0
+  const sun = new T.DirectionalLight(0xffecd1, 2.7)
+  sun.position.set(-3, 5, -2)
+  hands.environment = scene.environment
+  const flash = new T.PointLight(0xffae51, 0, 1.8)
+  flash.position.set(0.19, -0.186, -0.98)
+  gun.add(flash)
+  const flare = new T.Mesh(new T.OctahedronGeometry(0.074), glow(0xffe297))
+  flash.add(flare)
+  const flashHalo = lightHalo(glowTexture, 0xff9d42, 0.65)
+  flashHalo.scale.setScalar(0.38)
+  flash.add(flashHalo)
+  hands.add(gun, sun, new T.HemisphereLight(0xfff8ed, 0xc38765, 1.35))
   const sparks = new T.InstancedMesh(
     new T.BoxGeometry(0.036, 0.036, 0.115),
     glow(0xffc260),
     180,
-  );
-  sparks.frustumCulled = false;
-  scene.add(sparks);
+  )
+  sparks.frustumCulled = false
+  scene.add(sparks)
   const pool = Array.from({ length: 180 }, () => ({
     v: new V(),
     p: new V(),
     life: 0,
-  }));
-  const dummy = new T.Object3D();
+  }))
+  const dummy = new T.Object3D()
   const ray = new T.Mesh(
     new T.CylinderGeometry(0.005, 0.005, 1, 6),
     glow(0xff4524),
-  );
-  ray.material.transparent = true;
-  ray.material.opacity = 0.68;
-  scene.add(ray);
+  )
+  ray.material.transparent = true
+  ray.material.opacity = 0.68
+  ray.material.depthWrite = false
+  scene.add(ray)
+  // Four bounded tracer slots, two nested meshes each. They are only drawn for
+  // a few frames and keep a compact luminous tail along the virtual shot path.
+  const traceGeometry = new T.CylinderGeometry(1, 1, 1, 6)
+  const traces = Array.from({ length: 4 }, () => {
+    const node = new T.Group()
+    const core = new T.MeshBasicMaterial({
+      color: 0xb6fff3,
+      transparent: true,
+      depthWrite: false,
+      toneMapped: false,
+    })
+    const mist = new T.MeshBasicMaterial({
+      color: 0x3debdc,
+      transparent: true,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+      toneMapped: false,
+    })
+    const solid = new T.Mesh(traceGeometry, core)
+    const soft = new T.Mesh(traceGeometry, mist)
+    solid.scale.set(0.009, 1, 0.009)
+    soft.scale.set(0.029, 1, 0.029)
+    node.add(soft, solid)
+    node.visible = false
+    scene.add(node)
+    return {
+      node,
+      core,
+      mist,
+      from: new V(),
+      to: new V(),
+      direction: new V(),
+      length: 0,
+      age: 0,
+      active: false,
+    }
+  })
+  const smoke = Array.from({ length: 12 }, () => {
+    const sprite = new T.Sprite(
+      new T.SpriteMaterial({
+        map: smokeTexture,
+        color: 0x69645f,
+        transparent: true,
+        depthWrite: false,
+        opacity: 0,
+      }),
+    )
+    sprite.visible = false
+    scene.add(sprite)
+    return { sprite, age: 0, lifetime: 0, drift: new V() }
+  })
+  let traceIndex = 0,
+    smokeIndex = 0,
+    pending = false
+  const shotOrigin = new V(),
+    shotEye = new V(),
+    fallback = new V(),
+    shotHeading = new V()
+  const shotEuler = new T.Euler(),
+    shotRotation = new T.Quaternion()
+  const enemyStart = new V(),
+    enemyEnd = new V()
   let next = 0,
     beam = 0,
     q = -1,
     w = 0,
     h = 0,
-    scale = 1;
-  const up = new V(0, 1, 0);
-  function event(e: EventFX, p: State["player"]) {
-    if (e.kind === "fire") motion.fire();
-    if (e.kind === "hit") {
-      flinch = 0.16;
-      hurtAt.copy(e.pos);
+    scale = 1
+  const up = new V(0, 1, 0)
+  function finishTrace(end: { x: number; y: number; z: number }) {
+    if (!pending) return
+    pending = false
+    // Close hits should never show a streak beyond the visible impact.
+    const eyeDistance = shotEye.distanceTo(end)
+    if (eyeDistance < 0.42) return
+    const trace = traces[traceIndex++ % traces.length]
+    trace.active = trace.node.visible = false
+    trace.from.copy(shotOrigin)
+    if (eyeDistance < 1.25) trace.from.lerp(shotEye, 1 - eyeDistance / 1.25)
+    trace.to.copy(end)
+    trace.direction.subVectors(trace.to, trace.from)
+    trace.length = trace.direction.length()
+    if (trace.length < 0.15 || trace.direction.dot(shotHeading) <= 0) return
+    trace.direction.divideScalar(trace.length)
+    trace.node.quaternion.setFromUnitVectors(up, trace.direction)
+    trace.age = 0
+    trace.active = true
+  }
+  function event(e: EventFX, p: State['player']) {
+    if (e.kind === 'fire') {
+      if (pending) finishTrace(fallback)
+      motion.fire()
+      shotEye.copy(e.pos)
+      shotEuler.set(p.pitch, p.yaw, 0, 'YXZ')
+      shotRotation.setFromEuler(shotEuler)
+      shotHeading.set(0, 0, -1).applyQuaternion(shotRotation)
+      // Convert the current visible first-person emitter pose into scene coordinates.
+      // The trace is cosmetic; the simulator still decides every virtual hit.
+      shotOrigin.copy(flash.position)
+      gun.localToWorld(shotOrigin)
+      const perspective =
+        Math.tan((cam.fov * Math.PI) / 360) / Math.tan((fp.fov * Math.PI) / 360)
+      shotOrigin.x *= perspective
+      shotOrigin.y *= perspective
+      shotOrigin.applyQuaternion(shotRotation).add(shotEye)
+      fallback.copy(shotEye).addScaledVector(shotHeading, 14)
+      pending = true
+      if (e.end) finishTrace(e.end)
     }
-    if (e.kind === "kill") {
-      burst = 1;
-      pulse.position.copy(e.pos);
+    if (e.kind === 'hit' || e.kind === 'kill' || e.kind === 'impact')
+      finishTrace(e.pos)
+    if (e.kind === 'hit') {
+      flinch = 0.16
+      hurtAt.copy(e.pos)
+    }
+    if (e.kind === 'kill') {
+      burst = 1
+      pulse.position.copy(e.pos)
+      for (let i = 0; i < 3 + Math.max(0, q); i++) {
+        const puff = smoke[smokeIndex++ % smoke.length]
+        puff.age = 0
+        puff.lifetime = 0.72 + Math.random() * 0.38
+        puff.sprite.position.copy(e.pos)
+        puff.sprite.position.x += (Math.random() - 0.5) * 0.35
+        puff.sprite.position.z += (Math.random() - 0.5) * 0.35
+        puff.drift.set(
+          (Math.random() - 0.5) * 0.7,
+          0.45 + Math.random() * 0.5,
+          (Math.random() - 0.5) * 0.7,
+        )
+      }
       for (const bit of bits) {
-        bit.p.copy(e.pos);
-        bit.v.randomDirection().multiplyScalar(2 + Math.random() * 4);
-        bit.v.y += 1;
+        bit.p.copy(e.pos)
+        bit.v.randomDirection().multiplyScalar(2 + Math.random() * 4)
+        bit.v.y += 1
       }
     }
-    if (e.kind === "enemy") {
-      const a = new V().copy(e.pos),
-        b = new V().copy(e.end ?? p);
-      ray.position.lerpVectors(a, b, 0.5);
-      ray.scale.y = a.distanceTo(b);
-      ray.quaternion.setFromUnitVectors(up, b.sub(a).normalize());
-      beam = 0.075;
+    if (e.kind === 'enemy') {
+      enemyStart.copy(e.pos)
+      enemyEnd.copy(e.end ?? p)
+      ray.position.lerpVectors(enemyStart, enemyEnd, 0.5)
+      ray.scale.y = enemyStart.distanceTo(enemyEnd)
+      ray.quaternion.setFromUnitVectors(
+        up,
+        enemyEnd.sub(enemyStart).normalize(),
+      )
+      beam = 0.075
     }
-    if (["kill", "hit", "impact"].includes(e.kind)) {
-      const boom = e.kind === "kill";
+    if (['kill', 'hit', 'impact'].includes(e.kind)) {
+      const boom = e.kind === 'kill'
       for (let i = 0; i < (boom ? 18 : 3) * (q + 1); i++) {
-        const s = pool[next++ % pool.length];
-        s.p.copy(e.pos);
-        s.v.randomDirection().multiplyScalar(Math.random() * 7 + 2);
-        s.life = (boom ? 0.55 : 0.18) * Math.random() + 0.07;
+        const s = pool[next++ % pool.length]
+        s.p.copy(e.pos)
+        s.v.randomDirection().multiplyScalar(Math.random() * 7 + 2)
+        s.life = (boom ? 0.55 : 0.18) * Math.random() + 0.07
       }
     }
   }
@@ -216,110 +378,142 @@ export async function view(canvas: HTMLCanvasElement) {
     res: number,
   ) {
     const p = s.player,
-      t = s.time;
+      t = s.time
     if (
       q !== quality ||
       w !== innerWidth ||
       h !== innerHeight ||
       scale !== res
     ) {
-      q = quality;
-      scale = res;
-      w = innerWidth;
-      h = innerHeight;
-      gl.shadowMap.enabled = q > 0;
+      q = quality
+      scale = res
+      w = innerWidth
+      h = innerHeight
+      gl.shadowMap.enabled = q > 0
       gl.setPixelRatio(
         Math.min(devicePixelRatio, [1, 1, 1.25, 1.6][q]) *
           [0.68, 0.85, 1, 1][q] *
           res,
-      );
-      gl.setSize(w, h, false);
-      cam.aspect = fp.aspect = w / h;
-      cam.far = [120, 145, 175, 190][q];
-      fp.updateProjectionMatrix();
-      cam.updateProjectionMatrix();
+      )
+      gl.setSize(w, h, false)
+      cam.aspect = fp.aspect = w / h
+      cam.far = [120, 145, 175, 190][q]
+      fp.updateProjectionMatrix()
+      cam.updateProjectionMatrix()
     }
-    update(t, q);
-    relays.forEach((m, i) =>
-      m.color.set(i < s.stage ? 0x42ffd2 : i === s.stage ? 0xffcb33 : 0x706052),
-    );
+    update(t, q)
+    relays.forEach(({ mat, halo }, i) => {
+      const active = i === s.stage
+      const complete = i < s.stage
+      const color = complete ? 0x42ffd2 : active ? 0xffcb33 : 0x706052
+      mat.color.setHex(color)
+      halo.material.color.copy(mat.color)
+      halo.visible = active || complete
+      halo.material.opacity = active ? 0.58 : 0.28
+    })
     bots.forEach((m, i) => {
-      const d = s.drones[i];
-      m.visible = !!d;
+      const d = s.drones[i]
+      m.visible = !!d
       if (d) {
-        m.position.copy(d);
-        lens[i].scale.setScalar(d.lock ? 2.3 : 1.13);
+        m.position.copy(d)
+        lens[i].scale.setScalar(d.lock ? 2.3 : 1.13)
         const recoil =
-          m.position.distanceToSquared(hurtAt) < 0.7 ? flinch * 2 : 0;
+          m.position.distanceToSquared(hurtAt) < 0.7 ? flinch * 2 : 0
         m.rotation.set(
           recoil + 0.04 * Math.sin(t * 4 + i),
           Math.atan2(p.x - d.x, p.z - d.z),
           Math.sin(t * 3 + i) * 0.105,
-          "YXZ",
-        );
+          'YXZ',
+        )
       }
-    });
+    })
     shutter.count =
-      6 - Math.ceil(p.reload ? 6 * (1 - p.reload / 1.35) : p.ammo / 4);
-    flinch = Math.max(0, flinch - dt);
-    burst = Math.max(0, burst - dt);
-    pulse.visible = burst > 0.68;
-    pulse.scale.setScalar(2 + (1 - burst) * 14);
-    pulse.material.opacity = Math.max(0, (burst - 0.68) * 3);
-    debris.count = 0;
+      6 - Math.ceil(p.reload ? 6 * (1 - p.reload / 1.35) : p.ammo / 4)
+    flinch = Math.max(0, flinch - dt)
+    burst = Math.max(0, burst - dt)
+    pulse.visible = burst > 0.68
+    pulse.scale.setScalar(2 + (1 - burst) * 14)
+    pulse.material.opacity = Math.max(0, (burst - 0.68) * 3)
+    debris.count = 0
     if (burst > 0)
       for (const bit of bits) {
-        bit.v.y -= dt * 17;
-        bit.p.addScaledVector(bit.v, dt);
+        bit.v.y -= dt * 17
+        bit.p.addScaledVector(bit.v, dt)
         if (bit.p.y < 0.06) {
-          bit.p.y = 0.06;
-          bit.v.y *= -0.36;
-          bit.v.multiplyScalar(0.7);
+          bit.p.y = 0.06
+          bit.v.y *= -0.36
+          bit.v.multiplyScalar(0.7)
         }
-        dummy.position.copy(bit.p);
-        dummy.rotation.set(
-          bit.v.x + burst * 8,
-          bit.v.z + burst * 11,
-          burst * 4,
-        );
-        dummy.scale.set(1, 0.43, 1.6).multiplyScalar(Math.min(1, burst * 4));
-        dummy.updateMatrix();
-        debris.setMatrixAt(debris.count++, dummy.matrix);
+        dummy.position.copy(bit.p)
+        dummy.rotation.set(bit.v.x + burst * 8, bit.v.z + burst * 11, burst * 4)
+        dummy.scale.set(1, 0.43, 1.6).multiplyScalar(Math.min(1, burst * 4))
+        dummy.updateMatrix()
+        debris.setMatrixAt(debris.count++, dummy.matrix)
       }
-    debris.instanceMatrix.needsUpdate = true;
-    sparks.count = 0;
+    if (debris.count) debris.instanceMatrix.needsUpdate = true
+    sparks.count = 0
     for (const a of pool)
       if (a.life > 0) {
-        a.life -= dt;
-        a.v.y -= dt * 12;
-        a.p.addScaledVector(a.v, dt);
-        dummy.position.copy(a.p);
-        dummy.scale.setScalar(Math.min(1, a.life * 9));
-        dummy.lookAt(a.p.x + a.v.x, a.p.y + a.v.y, a.p.z + a.v.z);
-        dummy.updateMatrix();
-        sparks.setMatrixAt(sparks.count++, dummy.matrix);
+        a.life -= dt
+        a.v.y -= dt * 12
+        a.p.addScaledVector(a.v, dt)
+        dummy.position.copy(a.p)
+        dummy.scale.setScalar(Math.min(1, a.life * 9))
+        dummy.lookAt(a.p.x + a.v.x, a.p.y + a.v.y, a.p.z + a.v.z)
+        dummy.updateMatrix()
+        sparks.setMatrixAt(sparks.count++, dummy.matrix)
       }
-    sparks.instanceMatrix.needsUpdate = true;
-    ray.visible = beam > 0;
-    beam -= dt;
-    const m = motion.update(p, input, dt, reduced);
-    const reload = Math.sin((Math.PI * p.reload) / 1.35);
+    if (sparks.count) sparks.instanceMatrix.needsUpdate = true
+    if (pending) finishTrace(fallback)
+    for (const trace of traces) {
+      trace.node.visible = trace.active
+      if (!trace.active) continue
+      const life = 0.105
+      const phase = trace.age / life
+      const head = reduced
+        ? trace.length
+        : Math.min(trace.length, (phase + 0.3) * trace.length)
+      const tail = Math.max(0, head - Math.min(trace.length, reduced ? 2 : 6))
+      trace.node.position
+        .copy(trace.from)
+        .addScaledVector(trace.direction, (head + tail) * 0.5)
+      trace.node.scale.y = Math.max(0.02, head - tail)
+      trace.core.opacity = (1 - phase) * (reduced ? 0.45 : 0.92)
+      trace.mist.opacity = (1 - phase) * (reduced ? 0.09 : 0.3)
+      trace.age += dt
+      if (trace.age >= life) trace.active = false
+    }
+    for (const puff of smoke) {
+      const active = puff.age < puff.lifetime
+      puff.sprite.visible = active && !reduced
+      if (!active) continue
+      const phase = puff.age / puff.lifetime
+      puff.sprite.position.addScaledVector(puff.drift, dt)
+      puff.sprite.scale.setScalar(0.65 + 1.9 * phase)
+      puff.sprite.material.opacity =
+        Math.min(1, phase * 6) * (1 - phase) ** 1.4 * 0.45
+      puff.age += dt
+    }
+    ray.visible = beam > 0
+    beam -= dt
+    const m = motion.update(p, input, dt, reduced)
+    const reload = Math.sin((Math.PI * p.reload) / 1.35)
     const breath = reduced
       ? 0
-      : 0.002 * Math.sin(t * 2) * (1 - m.ads) * (1 - m.sprint);
-    cam.position.set(p.x, p.y + m.cameraBob, p.z);
+      : 0.002 * Math.sin(t * 2) * (1 - m.ads) * (1 - m.sprint)
+    cam.position.set(p.x, p.y + m.cameraBob, p.z)
     // Presentation-only impulse: input and simulation coordinates remain untouched.
-    cam.rotation.set(p.pitch + m.cameraKick, p.yaw, 0, "YXZ");
+    cam.rotation.set(p.pitch + m.cameraKick, p.yaw, 0, 'YXZ')
     if (cam.fov !== m.fov) {
-      cam.fov = m.fov;
-      cam.updateProjectionMatrix();
+      cam.fov = m.fov
+      cam.updateProjectionMatrix()
     }
-    const lowered = 0.14 * m.sprint + 0.22 * m.dive;
+    const lowered = 0.14 * m.sprint + 0.22 * m.dive
     gun.position.set(
       -0.19 * m.ads + m.bobX + m.swayX + 0.05 * m.sprint,
       0.079 * m.ads + 0.08 * reload + m.bobY + m.swayY + breath - lowered,
       -0.04 * m.ads + m.kick * 0.048 + 0.045 * m.sprint,
-    );
+    )
     gun.rotation.set(
       0.046 * m.kick * (1 - m.ads) -
         reload * 0.1 +
@@ -328,27 +522,35 @@ export async function view(canvas: HTMLCanvasElement) {
         m.swayY,
       -0.16 * reload - m.swayX - 0.13 * m.sprint,
       -0.27 * reload + 0.15 * m.sprint + 0.21 * m.dive,
-    );
-    reticle.visible = m.ads > 0.72;
-    const sightFade = Math.min(1, Math.max(0, (m.ads - 0.72) / 0.28));
-    dot.opacity = sightFade;
-    halo.opacity = sightFade * 0.22;
-    flash.intensity = q && m.flash ? 3 : 0;
-    flare.visible = m.flash;
-    flare.rotation.z = t * 70;
-    gl.clear();
-    gl.render(scene, cam);
-    gl.clearDepth();
-    gl.render(hands, fp);
-    return cam.fov;
+    )
+    reticle.visible = m.ads > 0.72
+    const sightFade = Math.min(1, Math.max(0, (m.ads - 0.72) / 0.28))
+    dot.opacity = sightFade
+    opticHalo.material.opacity = sightFade * 0.65
+    flash.intensity = q && m.flash && !reduced ? 2.6 : 0
+    flare.visible = m.flash
+    flare.scale.setScalar(reduced ? 0.4 : 0.82)
+    flare.rotation.z = reduced ? 0 : t * 70
+    flashHalo.visible = m.flash && !reduced
+    gl.clear()
+    gl.render(scene, cam)
+    gl.clearDepth()
+    gl.render(hands, fp)
+    return cam.fov
   }
   return {
     render,
     event,
     reset() {
-      burst = flinch = beam = 0;
-      motion.reset();
-      pool.forEach((a) => (a.life = 0));
+      burst = flinch = beam = 0
+      motion.reset()
+      pending = false
+      for (const trace of traces) trace.active = trace.node.visible = false
+      for (const puff of smoke) {
+        puff.lifetime = 0
+        puff.sprite.visible = false
+      }
+      pool.forEach((a) => (a.life = 0))
     },
-  };
+  }
 }
