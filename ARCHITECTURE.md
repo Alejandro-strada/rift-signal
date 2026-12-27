@@ -1,0 +1,2 @@
+# Runtime
+A static single-player client. Coordinates use metres, Y up, initial view along negative Z. The simulation owns movement, collision, damage and progression. The renderer and sound mixer consume transient events. The map provides the same building bounds to the level generator and simulation. Keyboard, mouse, touch and controller inputs converge before simulation. Use fixed steps for physics, render on animation frames. WebGL 2 is the baseline. Avoid adding a second backend without equivalent tests.

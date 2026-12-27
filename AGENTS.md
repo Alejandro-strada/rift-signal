@@ -1,0 +1,1 @@
+Keep identifiers and docs in English. Respect the existing project and never include credentials. Run npm test and npm run build before shipping. Verify browser-visible changes with real gameplay. Update PROGRESS.md with evidence and outstanding limitations.
