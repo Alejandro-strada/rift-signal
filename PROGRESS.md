@@ -70,3 +70,9 @@ In src/world.ts the second pass adds weathered freight enamel, locking bars, lat
 All 24 tests, the production build, Chrome smoke and camera, sprint, dive and hit feedback checks passed. Vite warns about the 703.60 kB main chunk. No Phase 4 verdict or publication.
 
 Chromium completed both relay defenses with reinforcements and EMP activation, then [extracted](docs/phase3-audit/extraction.png) with 20 defeats at 64.37 seconds of simulation time and zero browser errors.
+
+## Updated reference assignments
+
+The Phase 3 Round 2 verdict covers the previously supplied Cargo slide (61e0aa20). The requested replacement, Cargo_loadscreen_BOII, supersedes it for future comparisons. The standalone file was unavailable at this update. Hold the revised comparison until supplied or identified. Check gantry hazard stripes, container weathering, background fog and the contrast between the red buoy and dark surroundings alongside the existing Celerium and Plaza checks.
+
+For Phase 4, compare standard and flanking infantry with Eric Chiang's Mercs concept (b7ed9b80) for silhouette, vest layering, weapon scale and matte fabric versus camouflage. Compare armored units with the SDC soldier (5eb7193b) for pauldrons, visored helmet, chest rig readability and a small cyan status accent. Retain the separate live checks for optical light, muzzle flash, illuminated smoke and tracers.
