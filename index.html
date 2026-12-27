@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>Rift Signal — Kestrel Station</title>
+    <link rel="icon" href="./mark.svg" />
+    <link rel="preload" href="./key.webp" as="image" />
+    <script type="module" crossorigin src="./assets/index-C1a86PVs.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-4siKoPDe.css">
+  </head>
+  <body>
+    <canvas id="screen" aria-label="Kestrel Station"></canvas>
+    <main id="home">
+      <header>
+        <img src="./mark.svg" width="39" alt="" /> FRONTIER &nbsp;/&nbsp;
+        OPERATIONS
+      </header>
+      <article>
+        <div class="tag">MISSION &nbsp; 01 &nbsp; / &nbsp; KESTREL STATION</div>
+        <h1>RIFT<span>SIGNAL</span></h1>
+        <p>
+          Clear the drones. Restore both relays.<br />Reach the extraction zone.
+        </p>
+        <nav>
+          <button class="primary" id="start" disabled>Loading…</button
+          ><button id="settings">Settings</button
+          ><button id="controls">Controls</button>
+        </nav>
+      </article>
+      <footer><i></i> SINGLE PLAYER <b> // </b> FPS</footer>
+    </main>
+    <section id="hud" hidden>
+      <div id="shade"></div>
+      <div id="objective"></div>
+      <div id="compass"></div>
+      <button id="pause" aria-label="Pause">Ⅱ</button>
+      <canvas id="radar" width="228" height="228"></canvas>
+      <div id="reticle">+</div>
+      <div id="hit">×</div>
+      <div id="notice"></div>
+      <div id="goal"></div>
+      <div id="health"></div>
+      <div id="ammo"></div>
+      <div id="touch">
+        <div id="stick"><i></i></div>
+        <button data-action="fire">FIRE</button
+        ><button data-action="aim">AIM</button
+        ><button data-action="jump">↑</button
+        ><button data-action="use">USE</button
+        ><button data-action="reload">R</button
+        ><button data-action="crouch">↓</button>
+      </div>
+    </section>
+    <dialog id="panel"></dialog>
+  </body>
+</html>
