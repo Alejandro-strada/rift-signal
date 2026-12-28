@@ -1,3 +1,5 @@
+import { operators, weapons } from './loadout'
+import { attachments } from './attachments'
 import * as T from 'three'
 import type { viewMotion } from './view-motion'
 type Pose = ReturnType<ReturnType<typeof viewMotion>['update']>
@@ -11,6 +13,14 @@ export function rifle(model: T.Group, optic: T.Group) {
   part('RearIronSight').visible = false
   optic.position.set(0, 0.28, 0.134)
   optic.scale.setScalar(1.22)
+  const configure = attachments(model, optic)
+  const arms = part('FPArms') as T.SkinnedMesh<
+    T.BufferGeometry,
+    T.MeshStandardMaterial
+  >
+  arms.material.normalScale.set(1.25, 1.25)
+  const handle = part('ChargingHandle')
+  const handleZ = handle.position.z
   const light = new T.DirectionalLight(0xffe2c0, 1.05)
   light.position.set(2, 3, 2)
   const fill = new T.HemisphereLight(0xf7fbff, 0xcebdae, 0.55)
@@ -55,14 +65,52 @@ export function rifle(model: T.Group, optic: T.Group) {
     }),
   )
   dot.add(ring)
-  optic.add(dot)
+  dot.position.set(0, 0.28, 0.24)
+  model.add(dot)
+  const cross = new T.Group()
+  for (let i = 0; i < 4; i++) {
+    const mark = new T.Mesh(
+      new T.BoxGeometry(0.0013, 0.035, 0.0003),
+      new T.MeshBasicMaterial({ color: 0x151210 }),
+    )
+    const arm = new T.Group()
+    arm.add(mark)
+    mark.position.y = 0.028
+    arm.rotation.z = i * Math.PI * 0.5
+    cross.add(arm)
+  }
+  dot.add(cross)
+  let equipped = -1,
+    skin = -1
   return {
     root,
     muzzle: part('MuzzleSocket'),
     port: part('EjectionPort'),
-    update(m: Pose, remaining: number, t: number, reduced: boolean) {
+    update(
+      m: Pose,
+      remaining: number,
+      t: number,
+      reduced: boolean,
+      index = 0,
+      operator = 0,
+    ) {
+      if (equipped !== index) {
+        configure(index)
+        equipped = index
+        ring.visible = index === 0
+        cross.visible = index === 2
+        dot.material.color.setHex(index === 1 ? 0x18ffff : 0xff3020)
+        dot.scale.setScalar(index === 2 ? 0.87 : 1)
+        mag.scale.y = [1, 1.18, 0.74][index]
+      }
+      if (skin !== operator) {
+        arms.material.color
+          .setHex(operators[operator].gloves)
+          .multiplyScalar(1.28)
+        skin = operator
+      }
       // Phase is tied to simulation time, including interrupted reloads.
-      const u = 1 - remaining / 1.35
+      const u = 1 - remaining / weapons[index].reload
       const raise = ease(u, 0, 0.2) - ease(u, 0.76, 1)
       const reach = ease(u, 0.04, 0.25) - ease(u, 0.7, 0.93)
       const pull = ease(u, 0.24, 0.45) - ease(u, 0.49, 0.69)
@@ -72,7 +120,12 @@ export function rifle(model: T.Group, optic: T.Group) {
       const seat = ease(u, 0.65, 0.69) - ease(u, 0.69, 0.77)
       const hip = 1 - m.ads
       const run = m.sprint
-      const swing = reduced ? 0 : Math.sin(t * 10.4) * run
+      const swing = Math.sin(m.stride) * m.drive
+      const plant =
+        (Math.cos(m.stride * 2) - 0.23 * Math.cos(m.stride * 4)) * m.drive
+      const arc = reduced ? 0 : Math.sin(m.ads * Math.PI)
+      const latch = ease(u, 0.73, 0.805) - ease(u, 0.805, 0.866)
+      handle.position.z = handleZ + 0.076 * latch + 0.025 * m.kick
       const breath = reduced
         ? 0
         : Math.sin(t * 2.2) * 0.0018 * hip * (1 - run) * (1 - raise)
@@ -83,7 +136,8 @@ export function rifle(model: T.Group, optic: T.Group) {
           0.042 * raise +
           0.012 * pull -
           0.02 * run +
-          0.024 * swing,
+          0.016 * swing -
+          0.012 * arc,
         breath -
           0.213 * hip -
           0.14 * m.ads +
@@ -93,12 +147,17 @@ export function rifle(model: T.Group, optic: T.Group) {
           0.014 * pull -
           0.024 * run -
           0.18 * m.dive +
-          0.008 * seat,
+          0.011 * seat -
+          0.009 * plant +
+          0.008 * arc -
+          0.011 * latch,
         -0.322 * hip -
           0.235 * m.ads +
           0.035 * m.kick -
           0.055 * raise +
-          0.023 * run,
+          0.023 * run +
+          0.012 * plant -
+          0.008 * arc,
       )
       root.rotation.set(
         0.134 * hip +
@@ -106,16 +165,24 @@ export function rifle(model: T.Group, optic: T.Group) {
           0.075 * raise -
           0.04 * pull +
           0.042 * run +
-          0.055 * swing -
+          0.029 * swing +
+          0.023 * plant -
           0.025 * seat +
           m.swayY,
-        0.185 * hip + 0.48 * raise + 0.048 * pull + 0.59 * run - m.swayX,
+        0.185 * hip +
+          0.48 * raise +
+          0.048 * pull +
+          0.51 * run -
+          m.swayX +
+          0.033 * swing +
+          0.022 * arc,
         -0.045 * hip -
           0.77 * raise +
           0.038 * pull -
           0.024 * seat -
           0.32 * run +
-          0.073 * swing -
+          0.052 * swing +
+          0.047 * arc -
           0.014 * m.kick,
       )
       mag.position.copy(magHome)
@@ -124,12 +191,15 @@ export function rifle(model: T.Group, optic: T.Group) {
       mag.position.z += 0.12 * pull
       mag.rotation.z = -0.13 * pull
       mag.rotation.x = 0.13 * exchange
+      mag.position.y += 0.022 * seat
+      mag.position.x -= 0.042 * exchange
+      mag.rotation.z -= 0.19 * exchange
       offset.set(
         -0.029 * reach -
           0.095 * pull -
-          0.042 * exchange -
+          0.084 * exchange -
           0.083 * Math.sin(reach * Math.PI),
-        -0.165 * reach - 0.61 * pull + 0.042 * release,
+        -0.165 * reach - 0.61 * pull + 0.042 * release + 0.022 * seat,
         0.32 * reach + 0.12 * pull,
       )
       wrist.position.copy(grip).add(offset)
@@ -138,7 +208,7 @@ export function rifle(model: T.Group, optic: T.Group) {
         .premultiply(
           wristTurn.setFromAxisAngle(
             axis,
-            -0.13 * pull + 0.12 * Math.sin(reach * Math.PI),
+            -0.13 * pull - 0.19 * exchange + 0.12 * Math.sin(reach * Math.PI),
           ),
         )
       // Pivot the forearm chain around the wrist while the fingers follow the magazine.
@@ -154,7 +224,7 @@ export function rifle(model: T.Group, optic: T.Group) {
         .add(wrist.position)
       finger.quaternion.copy(triggerRest)
       finger.rotateX(-0.14 * m.kick)
-      dot.visible = m.ads > 0.8
+      dot.visible = m.ads > 0.87
     },
   }
 }

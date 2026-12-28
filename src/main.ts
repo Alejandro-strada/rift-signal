@@ -1,8 +1,11 @@
+import { equip, operators, weapons } from './loadout'
 import './style.css'
+import './armory.css'
+
 import { view } from './view'
 import { controls, $, options as o, save, touch } from './input'
 import { hud, noteHudEvent, resetHudFeedback, type HitKind } from './hud'
-import { create, retry, step } from './sim'
+import { createMatch, create, retry, step } from './sim'
 import { audio, sound, music } from './audio'
 import type { Input } from './types'
 
@@ -69,10 +72,55 @@ function menu() {
   $('home').hidden = false
   $('hud').hidden = true
 }
+let weapon = 0,
+  operator = 0
+try {
+  const saved = JSON.parse(localStorage.riftLoadout || '{}')
+  if (Number.isInteger(saved.weapon) && weapons[saved.weapon])
+    weapon = saved.weapon
+  if (Number.isInteger(saved.operator) && operators[saved.operator])
+    operator = saved.operator
+} catch {}
+let previewTime = -Infinity
+function describe() {
+  const gun = weapons[weapon]
+  $('agent').textContent = operators[operator].name
+  $('kit').textContent = operators[operator].kit
+  $('weapon').textContent = gun.name
+  $('spec').textContent =
+    gun.type +
+    ' · ' +
+    gun.mag +
+    ' rounds · ' +
+    (weapon === 2 ? 'Semi-auto' : Math.round(60 / gun.interval) + ' RPM')
+  previewTime = -Infinity
+}
+describe()
+document
+  .querySelectorAll<HTMLButtonElement>('[data-cycle]')
+  .forEach((button) => {
+    button.onclick = () => {
+      const dir = Number(button.dataset.cycle)
+      if (Math.abs(dir) === 1)
+        operator = (operator + dir + operators.length) % operators.length
+      else weapon = (weapon + Math.sign(dir) + weapons.length) % weapons.length
+      describe()
+      try {
+        localStorage.riftLoadout = JSON.stringify({ weapon, operator })
+      } catch {}
+    }
+  })
+let team = false
 let assault = false
 function play(mode: 'new' | 'resume' | 'retry') {
   if (mode !== 'resume') {
-    state = mode === 'new' ? create(o.difficulty, assault) : retry(state)
+    state =
+      mode === 'new'
+        ? team
+          ? createMatch(o.difficulty)
+          : create(o.difficulty, assault)
+        : retry(state)
+    if (mode === 'new') equip(state, weapon, operator)
     hit = hurt = checkpoint = 0
     hitKind = 'hit'
     renderer.reset()
@@ -106,7 +154,11 @@ function pauseMenu() {
   const resume = () => play('resume')
   modal(
     'Paused',
-    '<p>Kestrel Station &nbsp; / &nbsp; Sector 0' + (state.stage + 1) + '</p>',
+    state.match
+      ? '<p>Prism Exchange · Team Deathmatch · 6v6</p>'
+      : '<p>Kestrel Station &nbsp; / &nbsp; Sector 0' +
+          (state.stage + 1) +
+          '</p>',
     {
       Resume: resume,
       Settings: settings,
@@ -129,13 +181,14 @@ function guide() {
         ['Move', o.left ? 'I J K L' : 'W A S D'],
         ['Look / fire / aim', 'Mouse / LMB / RMB'],
         ['Sprint / crouch', 'Shift / C'],
+        ['Slide / prone', 'C while sprinting / hold Z'],
         ['Jump / reload', 'Space / R'],
         ['Use relay / extract', 'E'],
         ['EMP pulse', 'Q · after 5 enemies'],
         ['Pause', 'Esc / P'],
         [
           'Gamepad',
-          'Sticks · RT fire · LT aim · A jump · B crouch · X reload · Y use · L3 sprint · LB EMP · Start pause',
+          'Sticks · RT fire · LT aim · A jump · B crouch or slide · R3 prone · X reload · Y use · L3 sprint · LB EMP · Start pause',
         ],
         [
           'Touch',
@@ -144,7 +197,7 @@ function guide() {
       ]
         .map(([a, b]) => '<dt>' + a + '</dt><dd>' + b + '</dd>')
         .join('') +
-      '</dl><p>Red radar contacts indicate recent enemy fire, not live tracking. Follow amber objective markers. Clear each sector, activate the relay, and defend it through restoration. Five enemy defeats charge a short EMP pulse. Take cover for four seconds to recover.</p>',
+      '</dl><p>Prism Exchange · You and five cyan-marked bots face six opponents. First team to 30 wins. Sprint and press crouch to slide.</p><p>Red radar contacts indicate recent enemy fire, not live tracking. Follow amber objective markers. Clear each sector, activate the relay, and defend it through restoration. Five enemy defeats charge a short EMP pulse. Take cover for four seconds to recover.</p>',
     { Back: close },
     close,
   )
@@ -218,6 +271,16 @@ $('controls').onclick = guide
 $('pause').onclick = pause
 function finish() {
   stop()
+  if (state.match) {
+    const { blue, red, deaths } = state.match
+    modal(
+      blue > red ? 'Victory' : 'Defeat',
+      `<p>Prism Exchange · Blue ${blue} / Red ${red}<br>${state.kills} kills · ${deaths} deaths</p>`,
+      { 'Play again': () => play('new'), 'Main menu': menu },
+      menu,
+    )
+    return
+  }
   const won = state.status === 'won'
   modal(
     won ? 'Signal restored' : 'Signal lost',
@@ -244,6 +307,10 @@ function finish() {
 }
 function frame(now: number) {
   input.menuPad()
+  if (!$('home').hidden && now - previewTime > 32) {
+    previewTime = now
+    renderer.preview(weapon, operator, o.reduced ? 0 : now / 1000)
+  }
   if (playing) {
     const elapsed = Math.max(0, (now - last) / 1000),
       dt = Math.min(0.1, elapsed)
@@ -352,15 +419,24 @@ else
         o.reduced,
         1,
       )
-      start.textContent = 'Start mission'
+      $('loading').hidden = true
       start.disabled = false
       start.onclick = () => {
+        team = false
         assault = false
+        play('new')
+      }
+      const arena = $<HTMLButtonElement>('arena')
+      arena.disabled = false
+      arena.onclick = () => {
+        assault = false
+        team = true
         play('new')
       }
       const slice = $<HTMLButtonElement>('slice')
       slice.disabled = false
       slice.onclick = () => {
+        team = false
         assault = true
         play('new')
       }

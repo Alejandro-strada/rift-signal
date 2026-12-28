@@ -1,3 +1,4 @@
+import { operatorPose } from './operator-pose'
 import * as T from 'three'
 import { clone } from 'three/addons/utils/SkeletonUtils.js'
 import type { EventFX, State } from './types'
@@ -26,6 +27,7 @@ export function infantry(scene: T.Scene, gradient: T.Texture, rig: T.Group) {
     const node = clone(rig)
     const joint = (name: string) => node.getObjectByName(name) as T.Bone
     const torso = joint('Spine'),
+      neck = joint('Neck'),
       arms = joint('Shoulders')
     const suits: T.SkinnedMesh[] = []
     node.traverse((m) => {
@@ -35,6 +37,12 @@ export function infantry(scene: T.Scene, gradient: T.Texture, rig: T.Group) {
         suits.push(m)
       }
     })
+    const marker = new T.Mesh(
+      new T.OctahedronGeometry(0.108),
+      new T.MeshBasicMaterial({ color: 0x35ffff, toneMapped: false }),
+    )
+    marker.position.y = 2.05
+    node.add(marker)
     const contact = shadow.clone()
     node.add(contact)
     const legs = [-1, 1].map((sign) => {
@@ -46,7 +54,7 @@ export function infantry(scene: T.Scene, gradient: T.Texture, rig: T.Group) {
       sole.scale.set(0.41, 0.7, 1)
       sole.position.set(0, -0.094, 0.037)
       foot.add(sole)
-      return { hip, knee, foot, sign }
+      return { hip, knee, foot, sole, sign }
     })
     const signal = new T.Mesh(
       new T.SphereGeometry(0.034, 8, 6),
@@ -55,7 +63,7 @@ export function infantry(scene: T.Scene, gradient: T.Texture, rig: T.Group) {
     signal.position.set(-0.103, 0.05, 0.815)
     const eye = lens.clone(),
       status = badge.clone()
-    eye.position.set(-0.062, 0.716, 0.24)
+    eye.position.set(-0.062, 0.176, 0.24)
     status.position.set(0.076, 0.375, 0.232)
     const glint = new T.Sprite(
       new T.SpriteMaterial({
@@ -68,13 +76,16 @@ export function infantry(scene: T.Scene, gradient: T.Texture, rig: T.Group) {
     glint.position.z = 0.024
     eye.add(glint)
     arms.add(signal)
-    torso.add(eye, status)
+    neck.add(eye)
+    torso.add(status)
     scene.add(node)
     node.visible = false
     return {
       node,
+      marker,
       suits,
       torso,
+      neck,
       arms,
       legs,
       signal,
@@ -89,7 +100,7 @@ export function infantry(scene: T.Scene, gradient: T.Texture, rig: T.Group) {
       fall: 0,
     }
   }
-  const slots = Array.from({ length: 5 }, actor)
+  const slots = Array.from({ length: 11 }, actor)
   function event(e: EventFX) {
     const actor = slots.find((slot) => slot.id === e.enemyId)
     if (!actor) return
@@ -99,10 +110,25 @@ export function infantry(scene: T.Scene, gradient: T.Texture, rig: T.Group) {
   }
   function update(s: State, dt: number, reduced: boolean) {
     for (const a of slots) {
+      const missing = a.id !== -1 && !s.enemies.some((d) => d.id === a.id)
+      // Squad kills have no player hit event, but still need a visible defeat.
+      if (s.match && missing && !a.fall) a.fall = 0.85
       if (a.fall > 0) {
         a.fall = Math.max(0, a.fall - dt)
         const t = Math.min(1, (0.85 - a.fall) / 0.55)
-        a.contact.visible = false
+        a.marker.visible = a.contact.visible = false
+        a.signal.visible = a.eye.visible = a.status.visible = false
+        if (s.match && a.torso.position.y < 0.58) {
+          // Settle low poses in place instead of flipping extended legs upward.
+          a.node.position.y =
+            -t * t * a.torso.position.y * 0.6 - Math.max(0, 0.25 - a.fall) * 2
+          a.torso.rotation.z = 0.46 * t
+          if (!a.fall) {
+            a.id = -1
+            a.node.visible = false
+          }
+          continue
+        }
         a.torso.rotation.x = 0.48 * Math.sin(t * Math.PI)
         for (const { hip, knee, sign } of a.legs) {
           hip.rotation.x = -0.4 - 0.63 * Math.sin(t * Math.PI)
@@ -111,9 +137,8 @@ export function infantry(scene: T.Scene, gradient: T.Texture, rig: T.Group) {
         }
         a.node.rotation.x = -1.54 * t * t
         a.node.position.y = 0.15 * t - Math.max(0, 0.25 - a.fall) * 2
-        a.signal.visible = a.eye.visible = a.status.visible = false
         if (!a.fall) a.id = -1
-      } else if (!s.enemies.some((d) => d.id === a.id)) a.id = -1
+      } else if (missing) a.id = -1
       a.node.visible = a.id !== -1
     }
     for (const d of s.enemies) {
@@ -123,9 +148,13 @@ export function infantry(scene: T.Scene, gradient: T.Texture, rig: T.Group) {
         slots.find((b) => b.fall > 0)!
       const { node, torso, signal } = a
       if (a.id !== d.id) {
+        a.marker.visible = !!d.ally
+        a.glint.material.color.setHex(d.ally ? 0x27ffff : 0xff4210)
+        a.eye.material = d.ally ? badge.material : lens.material
         a.id = d.id
         a.hit = a.flash = a.fall = a.stride = 0
         node.position.set(d.x, 0, d.z)
+        a.neck.rotation.x = 0
         a.contact.visible = node.visible = true
         const kind = d.kind ?? 'standard'
 
@@ -133,7 +162,7 @@ export function infantry(scene: T.Scene, gradient: T.Texture, rig: T.Group) {
         a.arms.rotation.x = 0.36
         a.status.visible = kind === 'heavy'
       }
-      const yaw = Math.atan2(s.player.x - d.x, s.player.z - d.z)
+      const yaw = d.facing ?? Math.atan2(s.player.x - d.x, s.player.z - d.z)
       const dx = d.x - node.position.x,
         dz = d.z - node.position.z
       const travel = Math.hypot(dx, dz)
@@ -150,15 +179,27 @@ export function infantry(scene: T.Scene, gradient: T.Texture, rig: T.Group) {
       // Solve each knee for a staggered stance and a planted sole.
       const heavy = d.kind === 'heavy',
         scout = d.kind === 'scout'
-      const height =
-        (heavy ? 0.802 : scout ? 0.785 : 0.825) - 0.026 * wave * wave
-      for (const { hip, knee, foot, sign } of a.legs) {
+      const { hipY, hipZ, tilt, slide, prone, crouch } = operatorPose(d)
+      const height = s.match
+        ? hipY - 0.02 * wave * wave * (1 - prone - slide)
+        : (heavy ? 0.802 : scout ? 0.785 : 0.825) - 0.026 * wave * wave
+      for (const { hip, knee, foot, sole, sign } of a.legs) {
         hip.position.y = height
+        hip.position.z = hipZ
+        sole.visible = prone + slide < 0.35
         const lift = Math.max(0, Math.cos(a.stride) * sign) * gait
         const stride =
-          sign * ((heavy ? 0.155 : 0.117) * (1 - gait) + 0.263 * wave * forward)
+          (0.7 + 0.045 * sign) * slide -
+          0.737 * prone +
+          (0.13 + sign * (0.145 + 0.13 * wave * forward)) * crouch +
+          (1 - slide - prone - crouch) *
+            sign *
+            ((heavy ? 0.155 : 0.117) * (1 - gait) + 0.263 * wave * forward)
         const lateral = sign * (0.065 + 0.147 * wave * sideways)
-        const down = height - 0.108 - 0.115 * lift
+        const down = Math.max(
+          0.05,
+          height - 0.108 - 0.115 * lift * (1 - slide - prone),
+        )
         const reach = Math.min(0.766, Math.hypot(down, lateral, stride))
         const bend = Math.acos(
           (reach * reach - 0.417 ** 2 - 0.35 ** 2) / (2 * 0.417 * 0.35),
@@ -169,21 +210,54 @@ export function infantry(scene: T.Scene, gradient: T.Texture, rig: T.Group) {
           -Math.atan2(stride, Math.hypot(down, lateral)) -
           Math.atan2(0.35 * Math.sin(bend), 0.417 + 0.35 * Math.cos(bend))
         knee.rotation.x = bend
+        if (prone > 0) {
+          hip.rotation.z *= 1 - prone
+          hip.rotation.x += (1.45 - hip.rotation.x) * prone
+          knee.rotation.x += (0.25 - knee.rotation.x) * prone
+        }
         foot.quaternion.copy(hip.quaternion).multiply(knee.quaternion).invert()
+        foot.rotateX(1.15 * prone - 0.55 * slide)
         foot.rotateY(sign * 0.147)
       }
-      const ready =
-        d.lock || a.flash ? -0.095 : heavy ? 0.49 : scout ? 0.39 : 0.277
+      const ready = s.match
+        ? (d.reloading ? 0.48 : d.lock || a.flash ? -0.09 : 0.16) +
+          (d.aimPitch ?? 0) -
+          tilt +
+          0.1
+        : d.lock || a.flash
+          ? -0.095
+          : heavy
+            ? 0.49
+            : scout
+              ? 0.39
+              : 0.277
       a.arms.rotation.x += (ready - a.arms.rotation.x) * Math.min(1, dt * 19)
-      a.arms.rotation.y = -0.49 * Math.max(0, a.arms.rotation.x)
+      a.arms.rotation.y = -0.49 * Math.max(0, a.arms.rotation.x) * (1 - slide)
       a.hit = Math.max(0, a.hit - dt)
       a.flash = Math.max(0, a.flash - dt)
-      torso.position.set(0, height + 0.061, 0)
+      a.marker.position.y = d.y + 0.4
+      a.contact.position.z = hipZ
+      a.contact.scale.y = 1 + prone * 0.75
+      torso.position.set(0, height + 0.061, hipZ)
       torso.rotation.x = stunned
         ? 0.38
         : reduced
           ? 0
           : (scout ? 0.168 : 0.098) + 0.04 * gait - a.hit * 1.7 - a.flash
+      if (s.match) {
+        torso.rotation.x =
+          tilt + (stunned ? 0.15 : reduced ? 0 : -a.hit * 0.45 - a.flash * 0.35)
+        const pitch = torso.rotation.x
+        a.neck.rotation.x =
+          (d.aimPitch ?? 0) * 0.55 - 0.3 * crouch + 0.43 * slide - 1.28 * prone
+        const gaze = pitch + a.neck.rotation.x
+        torso.position.y =
+          d.y -
+          0.54 * Math.cos(pitch) -
+          0.176 * Math.cos(gaze) +
+          0.06 * Math.sin(gaze)
+        a.arms.position.y = 0.43 + 0.08 * prone
+      } else a.arms.position.y = 0.43
       torso.rotation.z = stunned
         ? 0.12
         : (heavy ? -0.102 : scout ? 0.113 : -0.042) + 0.033 * wave

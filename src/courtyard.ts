@@ -4,7 +4,7 @@ const direction = new T.Vector3(0.42, 0.54, -1).normalize()
 
 // The equirectangular photograph is rotated toward the key light. Keep the
 // reflection probe separate so the small solar disc does not alias in the IBL.
-function eveningSky(map: T.Texture) {
+export function eveningSky(map: T.Texture) {
   const material = new T.ShaderMaterial({
     side: T.BackSide,
     depthWrite: false,

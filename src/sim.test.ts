@@ -1,3 +1,4 @@
+import { brassTiming } from './ballistics-fx'
 import { expect, test } from 'vitest'
 import { create, retry, step } from './sim'
 import { goals } from './map'
@@ -457,4 +458,29 @@ test('impact events distinguish concrete from metal cover', () => {
     advance(s, { fire: true })
     expect(s.events.find((e) => e.kind === 'impact')?.surface).toBe(surface)
   }
+})
+
+test('impact normals face the shooter and open sky emits no metal hit', () => {
+  for (const [yaw, pitch, expected] of [
+    [0, 0, { x: 0, y: 0, z: 1 }],
+    [0, -1, { x: 0, y: 1, z: 0 }],
+    [-1, 0, { x: -1, y: 0, z: 0 }],
+    [0, 1, undefined],
+  ] as const) {
+    const s = create(1, true)
+    s.enemies = []
+    Object.assign(s.player, { yaw, pitch })
+    advance(s, { fire: true })
+    expect(s.events.find((e) => e.kind === 'impact')?.normal).toEqual(expected)
+  }
+})
+
+test('brass reaches the floor sooner from crouch and loses energy on each bounce', () => {
+  const standing = brassTiming(1.65)
+  expect(brassTiming(1).first).toBeLessThan(standing.first)
+  expect(standing.second).toBeGreaterThan(standing.first)
+  expect(standing.rest).toBeGreaterThan(standing.second)
+  expect(standing.rest - standing.second).toBeLessThan(
+    standing.second - standing.first,
+  )
 })

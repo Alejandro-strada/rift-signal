@@ -1,7 +1,9 @@
+import { prismExchange } from './exchange'
+import { residue } from './residue'
 import { rifle } from './rifle'
 import { sentries } from './sentry'
 import { finish } from './finish'
-import { infantry } from './infantry'
+import { studio } from './studio'
 import * as T from 'three'
 import { models } from './models'
 import { world } from './world'
@@ -15,20 +17,47 @@ const glow = (color: number) =>
 // Soft emission from local, depth-tested sprites keeps the glow bounded to
 // actual emitters without an additional render target / full screen blur.
 function glowMap(smoke = false, burst = false) {
-  const size = burst ? 96 : 32
+  const size = burst || smoke ? 128 : 32
+  const grids = smoke
+    ? [5, 10, 20, 40, 80].map((w) => ({
+        w,
+        data: Float32Array.from({ length: w * w }, () => Math.random() - 0.5),
+      }))
+    : []
+  function turbulence(x: number, y: number) {
+    let sum = 0,
+      weight = 1
+    for (const { w, data } of grids) {
+      const u = (x * (w - 1)) / size,
+        v = (y * (w - 1)) / size,
+        i = Math.floor(u),
+        j = Math.floor(v),
+        k = i + j * w
+      const a = u - i,
+        b = v - j
+      sum +=
+        weight *
+        ((1 - b) * ((1 - a) * data[k] + a * data[k + 1]) +
+          b * ((1 - a) * data[k + w] + a * data[k + w + 1]))
+      weight *= 0.68
+    }
+    return sum
+  }
   const rgba = new Uint8Array(size * size * 4)
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const dx = ((x + 0.5) / size) * 2 - 1
       const dy = ((y + 0.5) / size) * 2 - 1
       const r = Math.hypot(dx, dy)
-      const organic = smoke
-        ? 0.83 + 0.17 * Math.sin(dx * 16 + dy * 9) * Math.sin(dy * 15 - dx * 8)
-        : 1
+      const organic = smoke ? Math.max(0, 1 + 1.65 * turbulence(x, y)) : 1
       const angle = Math.atan2(dy, dx)
       const radius = burst
-        ? 0.24 +
-          0.58 * Math.abs(Math.sin(angle * 3)) ** 8 +
+        ? 0.32 +
+          0.58 *
+            Math.abs(
+              Math.sin(angle * 3 + 0.28 * Math.sin(24 * angle + r * 17)),
+            ) **
+              6 +
           0.16 * Math.cos(angle * 7)
         : 1
       const a = Math.round(
@@ -38,7 +67,7 @@ function glowMap(smoke = false, burst = false) {
       )
       const i = (y * size + x) * 4
       rgba[i] = rgba[i + 1] = rgba[i + 2] = 255
-      rgba[i + 3] = a
+      rgba[i + 3] = Math.min(255, a)
     }
   }
   const map = new T.DataTexture(rgba, size, size)
@@ -96,37 +125,19 @@ export async function view(canvas: HTMLCanvasElement) {
   const glowTexture = glowMap()
   const smokeTexture = glowMap(true)
   const assets = await load
-  const { gun, rig, environment } = assets
+  const { environment } = assets
   hands.environment = environment
   hands.environmentIntensity = 0.32
-  const support = gun.getObjectByName('Support')!
-  const magazine = gun.getObjectByName('Magazine')!
   const yard = world(scene, blocks, assets),
     relays = terminals(scene, glowTexture)
 
   const motion = viewMotion()
   const vx = rifle(assets.carbine, assets.sight)
   hands.add(vx.root)
-  // Original fictional optical frame already exists in pulse.glb. The red dot is
-  // drawn inside its unobstructed center and never changes the simulation ray.
-  const reticle = new T.Group()
-  reticle.position.set(0.19, -0.051, -0.286)
-  const dot = new T.MeshBasicMaterial({
-    color: 0xff1429,
-    transparent: true,
-    depthWrite: false,
-    toneMapped: false,
-  })
-  reticle.add(new T.Mesh(new T.CircleGeometry(0.0021, 24), dot))
-  const opticHalo = lightHalo(glowTexture, 0xff542b, 0.6)
-  opticHalo.position.z = -0.0001
-  opticHalo.scale.setScalar(0.013)
-  reticle.add(opticHalo)
-  reticle.visible = false
-  gun.add(reticle)
-  const campaign = infantry(scene, glowTexture, rig)
-  const assault = sentries(scene, assets.sentry, gun, glowTexture)
-  let soldiers = campaign
+  const stationCount = scene.children.length
+  let prism: ReturnType<typeof prismExchange> | undefined
+  const soldiers = sentries(scene, assets.sentry, assets.carbine, glowTexture)
+  const preview = studio(gl, assets, glowTexture)
   const pulseRingMaterial = new T.MeshBasicMaterial({
     color: 0x70fff0,
     transparent: true,
@@ -143,33 +154,16 @@ export async function view(canvas: HTMLCanvasElement) {
   pulseRing.visible = false
   scene.add(pulseRing)
   let pulseAge = Infinity
-  // Sliding shutters cover the illuminated capacitor bars as each bank discharges.
-  const shutter = new T.InstancedMesh(
-    new T.BoxGeometry(0.008, 0.008, 0.004),
-    glow(0x283236),
-    6,
-  )
-  const plate = new T.Object3D()
-  for (let i = 0; i < 6; i++) {
-    plate.position.set(0.21 - i * 0.008, -0.122, -0.212)
-    plate.rotation.x = -0.384
-    plate.updateMatrix()
-    shutter.setMatrixAt(i, plate.matrix)
-  }
-  shutter.frustumCulled = false
-  gun.add(shutter)
   const sun = new T.DirectionalLight(0xdaf4ff, 2.05)
   sun.position.set(-3, 5, -2)
   hands.environment = scene.environment
   const flash = new T.PointLight(0xffae51, 0, 1.8)
-  flash.position.set(0.19, -0.186, -0.98)
-  gun.add(flash)
-  const flare = new T.Mesh(new T.OctahedronGeometry(0.074), glow(0xffe297))
-  flash.add(flare)
+  vx.muzzle.add(flash)
+  flash.scale.setScalar(2)
   const flashHalo = lightHalo(glowTexture, 0xff9d42, 0.65)
   flashHalo.scale.setScalar(0.38)
   flash.add(flashHalo)
-  hands.add(gun, sun, new T.HemisphereLight(0xb9e6ff, 0x756557, 1.05))
+  hands.add(sun, new T.HemisphereLight(0xb9e6ff, 0x756557, 1.05))
   const sparks = new T.InstancedMesh(
     new T.BoxGeometry(0.036, 0.036, 0.115),
     glow(0xffffff),
@@ -177,24 +171,19 @@ export async function view(canvas: HTMLCanvasElement) {
   )
   sparks.frustumCulled = false
   scene.add(sparks)
-  const brass = new T.MeshStandardMaterial({
-    color: 0xebae58,
-    roughness: 0.31,
-    metalness: 0.74,
-  })
-  const shell = new T.CylinderGeometry(0.007, 0.008, 0.038, 10)
-  const cases = Array.from({ length: 8 }, () => {
-    const mesh = new T.Mesh(shell, brass)
-    mesh.visible = false
-    hands.add(mesh)
-    return { mesh, velocity: new V(), age: 1 }
-  })
-  let caseIndex = 0
+  const debris = residue(scene, assets.station)
+  const port = new V(),
+    faceNormal = new V(),
+    sparkTint = new T.Color()
+  let ignitionAge = Infinity,
+    size = 1
   const pool = Array.from({ length: 180 }, () => ({
     color: new T.Color(),
     v: new V(),
     p: new V(),
     life: 0,
+    metal: false,
+    chip: false,
   }))
   const dummy = new T.Object3D()
   // Reuse one short-lived light for the latest hostile shot. The soft halo
@@ -249,7 +238,7 @@ export async function view(canvas: HTMLCanvasElement) {
       active: false,
     }
   })
-  const smoke = Array.from({ length: 12 }, () => {
+  const smoke = Array.from({ length: 32 }, () => {
     const sprite = new T.Sprite(
       new T.SpriteMaterial({
         map: smokeTexture,
@@ -308,24 +297,16 @@ export async function view(canvas: HTMLCanvasElement) {
     if (e.kind === 'fire') {
       if (pending) finishTrace(fallback)
       motion.fire()
-      const casing = cases[caseIndex++ % cases.length]
-      casing.age = 0
-      casing.mesh.scale.setScalar(vx.root.visible ? 0.61 : 1)
-      casing.mesh.rotation.set(0, 0, 1.6)
-      casing.mesh.position.set(0.25, -0.17, -0.43)
-      if (vx.root.visible) vx.port.getWorldPosition(casing.mesh.position)
-      else gun.localToWorld(casing.mesh.position)
-      casing.velocity.set(
-        1.45 + Math.random() * 0.45,
-        1.1 + Math.random() * 0.4,
-        0.12,
-      )
+      ignitionAge = 0
+      size = 0.8 + Math.random() * 0.42
+      ignition.material.rotation = Math.random() * 6.28
+      vx.port.getWorldPosition(port)
       const gas = smoke[smokeIndex++ % smoke.length]
       gas.muzzle = true
       gas.age = 0
-      gas.lifetime = 0.28
+      gas.lifetime = 0.38 + Math.random() * 0.18
       gas.sprite.position.copy(e.pos)
-      gas.drift.set(0.07, 0.38, 0)
+      gas.drift.set(0.16 + Math.random() * 0.21, 0.35 + Math.random() * 0.22, 0)
       shotEye.copy(e.pos)
       shotEuler.set(p.pitch, p.yaw, 0, 'YXZ')
       shotRotation.setFromEuler(shotEuler)
@@ -335,10 +316,20 @@ export async function view(canvas: HTMLCanvasElement) {
       flash.getWorldPosition(shotOrigin)
       const perspective =
         Math.tan((cam.fov * Math.PI) / 360) / Math.tan((fp.fov * Math.PI) / 360)
+      debris.eject(port, shotEye, shotRotation, perspective)
       shotOrigin.x *= perspective
       shotOrigin.y *= perspective
       shotOrigin.applyQuaternion(shotRotation).add(shotEye)
-      gas.sprite.position.copy(shotOrigin).addScaledVector(shotHeading, 0.55)
+      gas.sprite.position.copy(shotOrigin).addScaledVector(shotHeading, 0.22)
+      gas.drift.addScaledVector(shotHeading, 1.8)
+      if (q >= 1) {
+        const wisp = smoke[smokeIndex++ % smoke.length]
+        wisp.age = 0
+        wisp.muzzle = true
+        wisp.lifetime = 0.34
+        wisp.sprite.position.copy(gas.sprite.position)
+        wisp.drift.set(-0.45, 0.55, 0).addScaledVector(shotHeading, 0.8)
+      }
       fallback.copy(shotEye).addScaledVector(shotHeading, 14)
       pending = true
       if (e.end) finishTrace(e.end)
@@ -346,13 +337,21 @@ export async function view(canvas: HTMLCanvasElement) {
     if (e.kind === 'hit' || e.kind === 'kill' || e.kind === 'impact')
       finishTrace(e.pos)
     soldiers.event(e)
-    if (e.surface === 'concrete') {
-      const dust = smoke[smokeIndex++ % smoke.length]
-      dust.age = 0
-      dust.muzzle = false
-      dust.lifetime = 0.53
-      dust.sprite.position.copy(e.pos)
-      dust.drift.set(0.12, 0.78, -0.04)
+    if (e.kind === 'impact' && e.normal) {
+      const metal = e.surface === 'metal'
+      faceNormal.copy(e.normal)
+      debris.mark(e.pos, e.normal, metal, !inMatch)
+      for (let i = 0; i < (metal ? 1 : Math.min(4, q + 2)); i++) {
+        const dust = smoke[smokeIndex++ % smoke.length]
+        dust.age = 0
+        dust.muzzle = false
+        dust.lifetime = metal ? 0.29 : 0.55 + Math.random() * 0.45
+        dust.sprite.position.copy(e.pos).addScaledVector(faceNormal, 0.08)
+        dust.drift
+          .randomDirection()
+          .multiplyScalar(0.72)
+          .addScaledVector(faceNormal, metal ? 0.92 : 1.4)
+      }
     }
     if (e.kind === 'kill') {
       for (let i = 0; i < 2; i++) {
@@ -404,23 +403,32 @@ export async function view(canvas: HTMLCanvasElement) {
       const boom = e.kind === 'kill'
       for (let i = 0; i < (boom ? 5 : 3) * (q + 1); i++) {
         const s = pool[next++ % pool.length]
+        s.metal = e.surface === 'metal'
+        s.chip = e.surface === 'concrete'
         s.color.setHex(
-          e.surface === 'concrete'
-            ? 0xb7aaa0
-            : e.surface === 'metal'
-              ? 0xffdb8a
-              : 0xffaa53,
+          s.chip
+            ? i % 2
+              ? 0x6b6154
+              : 0xb4a898
+            : s.metal
+              ? 0xffb33a
+              : 0x857765,
         )
         s.p.copy(e.pos)
-        s.v.randomDirection().multiplyScalar(Math.random() * 7 + 2)
-        if (e.surface === 'concrete') {
-          s.v.multiplyScalar(0.55)
-          s.v.y = Math.abs(s.v.y)
-        }
-        s.life = (boom ? 0.55 : 0.18) * Math.random() + 0.07
+        s.v
+          .randomDirection()
+          .multiplyScalar(2 + Math.random() * (s.metal ? 8 : 3))
+        if (e.normal) {
+          if (s.v.dot(faceNormal) < 0) s.v.reflect(faceNormal)
+          s.v.addScaledVector(faceNormal, 0.65)
+          if (s.metal) s.p.addScaledVector(faceNormal, 0.065)
+        } else s.v.multiplyScalar(0.44)
+        s.life = (s.chip ? 0.4 : s.metal ? 0.21 : 0.1) * Math.random() + 0.065
       }
     }
   }
+  const actors = scene.children.slice(stationCount)
+  let inMatch = false
   function render(
     s: State,
     input: Input,
@@ -453,7 +461,16 @@ export async function view(canvas: HTMLCanvasElement) {
       fp.updateProjectionMatrix()
       cam.updateProjectionMatrix()
     }
-    yard.update(t, q, s.stage)
+    if (inMatch !== !!s.match) {
+      inMatch = !!s.match
+      if (inMatch) {
+        prism ??= prismExchange(assets.floor, glowTexture, smokeTexture)
+        prism.scene.environment = scene.environment
+        prism.scene.environmentIntensity = 0.38
+        prism.scene.add(...actors)
+      } else scene.add(...actors)
+    }
+    if (!inMatch) yard.update(t, q, s.stage)
     yard.setMode(!!s.assault, q)
     relays.forEach(({ mat, halo, ring }, i) => {
       const active = i === s.stage
@@ -472,7 +489,6 @@ export async function view(canvas: HTMLCanvasElement) {
           ? 0.58
           : 0.28
     })
-    soldiers = s.assault ? assault : campaign
     soldiers.update(s, dt, reduced)
     pulseRing.visible = pulseAge < 0.8
     if (pulseRing.visible) {
@@ -484,8 +500,6 @@ export async function view(canvas: HTMLCanvasElement) {
         Math.max(0, 1 - pulseAge / 0.8) * (reduced ? 0.25 : 0.62)
       pulseAge += dt
     }
-    shutter.count =
-      6 - Math.ceil(p.reload ? 6 * (1 - p.reload / 1.35) : p.ammo / 4)
     sparks.count = 0
     for (const a of pool)
       if (a.life > 0) {
@@ -493,26 +507,29 @@ export async function view(canvas: HTMLCanvasElement) {
         a.v.y -= dt * 12
         a.p.addScaledVector(a.v, dt)
         dummy.position.copy(a.p)
-        dummy.scale.setScalar(Math.min(1, a.life * 9))
+        if (a.p.y < 0.01) {
+          a.life = 0
+          continue
+        }
+        const fade = Math.min(1, a.life * 14)
+        if (a.metal)
+          dummy.scale.set(0.28 * fade, 0.28 * fade, fade * a.v.length() * 0.19)
+        else dummy.scale.set(0.72 * fade, 0.57 * fade, 0.33 * fade)
         dummy.lookAt(a.p.x + a.v.x, a.p.y + a.v.y, a.p.z + a.v.z)
         dummy.updateMatrix()
-        sparks.setColorAt(sparks.count, a.color)
+        sparkTint.copy(a.color)
+        if (a.metal) {
+          sparkTint.g *= fade
+          sparkTint.multiplyScalar(0.6 + fade * 4)
+        }
+        sparks.setColorAt(sparks.count, sparkTint)
         sparks.setMatrixAt(sparks.count++, dummy.matrix)
       }
     if (sparks.count) {
       sparks.instanceMatrix.needsUpdate = true
       sparks.instanceColor!.needsUpdate = true
     }
-    for (const casing of cases) {
-      casing.age += dt
-      const { mesh, velocity } = casing
-      mesh.visible = !reduced && casing.age < 0.42
-      if (!mesh.visible) continue
-      velocity.y -= 9.81 * dt
-      mesh.position.addScaledVector(velocity, dt)
-      mesh.rotation.x += dt * 19
-      mesh.rotation.z += dt * 11
-    }
+    debris.update(dt, reduced)
     if (pending) finishTrace(fallback)
     for (const trace of traces) {
       trace.node.visible = trace.active
@@ -539,17 +556,26 @@ export async function view(canvas: HTMLCanvasElement) {
       puff.sprite.visible = active && !reduced
       if (!active) continue
       const phase = puff.age / puff.lifetime
+      if (!puff.age) puff.sprite.material.rotation = Math.random() * 6.28
+      puff.sprite.material.rotation += dt * (puff.muzzle ? 0.68 : -0.52)
+      puff.drift.multiplyScalar(Math.exp(-3.2 * dt))
+      puff.drift.y += dt * 0.95
+      puff.drift.x += dt * 0.45
       puff.sprite.position.addScaledVector(puff.drift, dt)
       puff.sprite.scale.setScalar(
-        puff.muzzle ? 0.72 + phase * 1.1 : 0.65 + phase * 1.9,
+        puff.muzzle
+          ? 0.26 + Math.sqrt(phase) * 0.85
+          : 0.24 + Math.sqrt(phase) * 1.44,
       )
       const warmth =
         heat / (1 + puff.sprite.position.distanceToSquared(enemyStart) * 4)
-      puff.sprite.material.color.setHex(0x99a4ae).lerp(hotSmoke, warmth)
+      puff.sprite.material.color
+        .setHex(puff.muzzle ? 0xb4bfcc : 0xb6a690)
+        .lerp(hotSmoke, warmth)
       puff.sprite.material.opacity =
         Math.min(1, phase * 12 + warmth) *
         (1 - phase) ** 1.4 *
-        (puff.muzzle ? 0.89 : 0.45)
+        (puff.muzzle ? 0.275 : 0.69)
       puff.age += dt
     }
     fireLight.intensity = reduced || !q ? 0 : 10 * heat
@@ -560,10 +586,6 @@ export async function view(canvas: HTMLCanvasElement) {
     fireHalo.material.opacity = heat
     beam -= dt
     const m = motion.update(p, input, dt, reduced)
-    const reload = Math.sin((Math.PI * p.reload) / 1.35)
-    const breath = reduced
-      ? 0
-      : 0.002 * Math.sin(t * 2) * (1 - m.ads) * (1 - m.sprint)
     cam.position.set(p.x, p.y + m.cameraBob, p.z)
     // Presentation-only impulse: input and simulation coordinates remain untouched.
     cam.rotation.set(p.pitch + m.cameraKick, p.yaw + m.cameraYaw, 0, 'YXZ')
@@ -571,67 +593,18 @@ export async function view(canvas: HTMLCanvasElement) {
       cam.fov = m.fov
       cam.updateProjectionMatrix()
     }
-    vx.root.visible = !!s.assault
-    gun.visible = !s.assault
-    if (s.assault) {
-      vx.update(m, p.reload, t, reduced)
-      if (flash.parent !== vx.muzzle) {
-        vx.muzzle.add(flash)
-        flash.position.setScalar(0)
-        flash.scale.setScalar(2)
-      }
-    } else {
-      if (flash.parent !== gun) {
-        gun.add(flash)
-        flash.position.set(0.19, -0.186, -0.98)
-        flash.scale.setScalar(1)
-      }
-      const lowered = 0.14 * m.sprint + 0.22 * m.dive
-      const hip = 1 - m.ads
-      gun.position.set(
-        0.029 * hip - 0.19 * m.ads + m.bobX + m.swayX + 0.05 * m.sprint,
-        -0.081 * hip +
-          0.051 * m.ads +
-          0.08 * reload +
-          m.bobY +
-          m.swayY +
-          breath -
-          lowered,
-        -0.155 * hip - 0.04 * m.ads + m.kick * 0.028 + 0.045 * m.sprint,
-      )
-      gun.rotation.set(
-        (0.221 + 0.036 * m.kick) * hip -
-          reload * 0.1 +
-          0.13 * m.sprint +
-          0.16 * m.dive +
-          m.swayY,
-        0.117 * hip - 0.16 * reload - m.swayX - 0.13 * m.sprint,
-        -0.27 * reload + 0.15 * m.sprint + 0.21 * m.dive,
-      )
-      const phase = 1 - p.reload / 1.35
-      const grasp = Math.min(1, phase * 4, (1 - phase) * 5)
-      const pull = Math.sin(
-        Math.PI * Math.max(0, Math.min(1, (phase - 0.25) / 0.55)),
-      )
-      magazine.position.set(-0.045 * pull, -0.24 * pull, 0.045 * pull)
-      support.position.copy(magazine.position)
-      support.position.y -= 0.116 * grasp
-      support.position.z += 0.079 * grasp
-      support.position.x += 0.036 * grasp
-      reticle.visible = m.ads > 0.72
-      const sightFade = Math.min(1, Math.max(0, (m.ads - 0.72) / 0.28))
-      dot.opacity = sightFade
-      opticHalo.material.opacity = sightFade * 0.65
-    }
-    flash.intensity = q && m.flash && !reduced ? (s.assault ? 1.12 : 2.6) : 0
-    ignition.visible = !!s.assault && m.flash
-    ignition.material.rotation = reduced ? 0 : t * 70
-    ignition.scale.setScalar(reduced ? 0.08 : 0.21)
-    flare.visible = !s.assault && m.flash
-    flare.scale.setScalar(reduced ? 0.4 : 0.82)
-    flare.rotation.z = reduced ? 0 : t * 70
+    vx.update(m, p.reload, t, reduced, p.weapon, p.operator)
+    const flame = Math.exp(-ignitionAge * 47)
+    flash.intensity = q && m.flash && !reduced ? 1.7 * flame : 0
+    ignition.visible = m.flash
+    ignition.scale.setScalar(reduced ? 0.07 : (0.105 + 0.125 * flame) * size)
+    ignition.material.opacity = reduced ? 0.32 : 0.32 + 0.68 * flame
+    flashHalo.material.opacity = 0.72 * flame
+    ignitionAge += dt
     flashHalo.visible = m.flash && !reduced
-    yard.draw(gl, cam)
+    if (inMatch) {
+      prism!.render(gl, cam, q, t, reduced)
+    } else yard.draw(gl, cam)
     gl.clearDepth()
     gl.render(hands, fp)
     if (q >= 2 && !reduced) grade()
@@ -639,6 +612,10 @@ export async function view(canvas: HTMLCanvasElement) {
   }
   return {
     render,
+    preview(weapon: number, operator: number, time: number) {
+      q = -1
+      preview(weapon, operator, time)
+    },
     event,
     ...(import.meta.env.DEV
       ? {
@@ -663,12 +640,9 @@ export async function view(canvas: HTMLCanvasElement) {
         }
       : {}),
     reset() {
-      campaign.reset()
-      assault.reset()
-      cases.forEach((c) => {
-        c.age = 1
-        c.mesh.visible = false
-      })
+      soldiers.reset()
+      debris.reset()
+      ignitionAge = Infinity
       beam = 0
       motion.reset()
       pulseAge = Infinity

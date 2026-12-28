@@ -10,7 +10,9 @@ try {
   await page.goto(new URL('/bake.html', process.argv[2]).href)
   for (const name of process.argv.includes('--station')
     ? ['station']
-    : ['station', 'patrol']) {
+    : process.argv.includes('--patrol')
+      ? ['patrol']
+      : ['station', 'patrol']) {
     const data = await page.evaluate(async (name) => {
       const { blocks } = await import('/src/map.ts')
       const { GLTFExporter } =

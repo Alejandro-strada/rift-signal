@@ -21,3 +21,21 @@ export const goals = [
   { x: 6, z: -13 },
   { x: 0, z: -27 },
 ]
+
+// Prism Exchange: rotational symmetry, staggered sight lines and two cross streets.
+export const exchange = [
+  [0, 0, 4, 4, 2.35],
+  ...[1, -1].flatMap((side) =>
+    [
+      [7, 12, 5, 8, 6.6],
+      [-7, 12, 5, 8, 4.4],
+      [2, 19, 5, 2, 2.5],
+      [-6, 21, 3, 2, 1.24],
+      [12, 18, 3, 2, 1.22],
+      [-13, 8, 4, 2, 2.6],
+      [-2, 9, 3, 2, 1.25],
+      [7, 2, 3, 4, 1.28],
+      [12, 1, 3, 5, 3.5],
+    ].map(([x, z, w, d, h]) => [side * x, side * z, w, d, h]),
+  ),
+].map(([x, z, w, d, h]) => ({ x, z, w, d, h }))

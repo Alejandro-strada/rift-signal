@@ -1,3 +1,5 @@
+import { weaponOf } from './loadout'
+import { brassTiming } from './ballistics-fx'
 import type { EventFX, State } from './types'
 
 const clip = (n: number, lo: number, hi: number) =>
@@ -12,6 +14,7 @@ type Voice = {
   end: number
   priority: number
   output: GainNode
+  brass?: StereoPannerNode
   pan: StereoPannerNode
   sources: AudioScheduledSourceNode[]
   pending: number
@@ -30,15 +33,39 @@ export function buildAudioMix<T extends BaseAudioContext>(ctx: T) {
   const effects = ctx.createGain()
   effects.gain.value = 0.86
   effects.connect(limiter)
-  // Short filtered canyon reflections; the feedback gain is always below unity.
-  const delay = ctx.createDelay()
-  delay.delayTime.value = 0.173
+  // One shared stereo response for the yard. Discrete wall returns give way
+  // to increasingly diffuse, high-frequency-damped reflections off the cliffs.
+  const response = ctx.createBuffer(
+    2,
+    Math.ceil(ctx.sampleRate * 0.94),
+    ctx.sampleRate,
+  )
+  for (let side = 0; side < 2; side++) {
+    const channel = response.getChannelData(side)
+    const taps = side
+      ? [0.032, 0.071, 0.109, 0.187]
+      : [0.047, 0.062, 0.137, 0.211]
+    taps.forEach((t, i) => {
+      channel[Math.round(t * ctx.sampleRate)] = [0.24, -0.17, 0.105, 0.067][i]
+    })
+    let memory = 0
+    for (let i = 0; i < channel.length; i++) {
+      const t = i / ctx.sampleRate
+      if (t < 0.052) continue
+      memory = 0.76 * memory + 0.24 * (2 * Math.random() - 1)
+      channel[i] +=
+        memory *
+        0.022 *
+        Math.exp(-4.8 * (t - 0.052)) *
+        Math.min(1, (t - 0.052) * 32)
+    }
+  }
+  const yard = ctx.createConvolver()
+  yard.normalize = false
+  yard.buffer = response
   const wall = ctx.createBiquadFilter()
-  wall.frequency.value = 1500
-  const echo = ctx.createGain()
-  echo.gain.value = 0.14
-  effects.connect(delay).connect(wall).connect(echo).connect(limiter)
-  echo.connect(delay)
+  wall.frequency.value = 3700
+  yard.connect(wall).connect(limiter)
 
   const noise = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate)
   const data = noise.getChannelData(0)
@@ -123,6 +150,7 @@ export function buildAudioMix<T extends BaseAudioContext>(ctx: T) {
     master,
     noise,
     effects,
+    yard,
     duck,
     bed,
     clock,
@@ -140,6 +168,7 @@ type Mix = ReturnType<typeof buildAudioMix<BaseAudioContext>>
 function disposeVoice(m: Mix, v: Voice) {
   v.output.disconnect()
   v.pan.disconnect()
+  v.brass?.disconnect()
   m.voices.delete(v)
 }
 function cancelVoice(v: Voice, now: number) {
@@ -251,7 +280,11 @@ export function scheduleEffect(
   const dx = e.pos.x - p.x,
     dz = e.pos.z - p.z
   const distance = Math.hypot(dx, dz)
-  const spatial = e.kind === 'impact' || e.kind === 'enemy' || e.kind === 'kill'
+  const spatial =
+    (e.kind === 'slide' && e.enemyId !== undefined) ||
+    e.kind === 'impact' ||
+    e.kind === 'enemy' ||
+    e.kind === 'kill'
   const strength = e.kind === 'kill' ? 0.4 : 1
   const falloff = spatial ? 1 / (1 + 0.06 * strength * distance) : 1
   pan.pan.value = spatial
@@ -260,6 +293,8 @@ export function scheduleEffect(
     : 0
   const output = ctx.createGain()
   output.connect(pan).connect(effects)
+  if (e.kind === 'fire' || e.kind === 'enemy' || e.kind === 'impact')
+    pan.connect(m.yard)
   const voice: Voice = {
     kind: e.kind,
     start,
@@ -272,14 +307,17 @@ export function scheduleEffect(
     cancelled: false,
   }
   m.voices.add(voice)
-  const pitch = 0.94 + Math.random() * 0.12
+  const pitch =
+    (0.94 + Math.random() * 0.12) *
+    (e.kind === 'fire' ? [1, 1.15, 0.81][p.weapon ?? 0] : 1)
 
+  let destination: AudioNode = output
   function envelope(t: number, duration: number, level: number) {
     const gain = ctx.createGain()
     gain.gain.setValueAtTime(0, t)
     gain.gain.linearRampToValueAtTime(level * falloff, t + 0.003)
     gain.gain.exponentialRampToValueAtTime(0.0001, t + duration)
-    gain.connect(output)
+    gain.connect(destination)
     return gain
   }
   function track(
@@ -340,20 +378,43 @@ export function scheduleEffect(
   }
 
   switch (e.kind) {
-    case 'fire':
-      burst(2600, 0.072, 0.66)
-      burst(270, 0.28, 0.78)
-      tone(203 * pitch, 46, 0.22, 0.56)
-      tone(1810 * pitch, 300, 0.078, 0.16, 0.006, 'triangle')
-      tone(4150 * pitch, 3200, 0.054, 0.033, 0.32, 'triangle')
-      tone(3700 * pitch, 2900, 0.041, 0.019, 0.42, 'triangle')
-      burst(4700, 0.045, 0.18, 0.045, 1.6)
+    case 'fire': {
+      // Pressure transient, midrange body, barrel report and bolt return.
+      burst(4900, 0.042, 0.72, 0, 0.39)
+      burst(1250, 0.14, 0.64, 0.001, 0.54)
+      burst(310, 0.31, 1.05, 0.004, 0.62)
+      tone(172 * pitch, 49, 0.225, 0.52, 0.002)
+      burst(680, 0.38, 0.28, 0.029, 0.7)
+      burst(3850, 0.031, 0.21, 0.038, 2.6)
+      burst(1740, 0.051, 0.16, 0.066, 1.8)
+      // The brass has its own right-biased image but shares voice cancellation.
+      const clink = ctx.createStereoPanner()
+      voice.brass = clink
+      clink.pan.value = 0.6 + Math.random() * 0.26
+      clink.connect(output)
+      destination = clink
+      const { first, second, rest } = brassTiming(e.pos.y)
+      for (const [delay, gain] of [
+        [first, 1],
+        [second, 0.59],
+        [rest, 0.29],
+      ]) {
+        burst(5300, 0.036, 0.102 * gain, delay, 1.9)
+        tone(3710 * pitch, 3630 * pitch, 0.126, 0.042 * gain, delay)
+        tone(6130 * pitch, 6070 * pitch, 0.077, 0.022 * gain, delay + 0.001)
+      }
       break
-    case 'enemy':
-      burst(2350, 0.08, 0.36)
-      tone(158 * pitch, 58, 0.16, 0.32)
-      burst(420, 0.19, 0.28)
+    }
+    case 'enemy': {
+      const lag = distance / 343
+      const near = e.end ? Math.hypot(e.end.x - p.x, e.end.z - p.z) : Infinity
+      if (near < 1.75) burst(5500, 0.052, 0.36, 0, 0.68)
+      burst(2350, 0.084, 0.41, lag)
+      tone(158 * pitch, 58, 0.16, 0.28, lag)
+      burst(420, 0.29, 0.56, lag, 0.48)
+      burst(810, 0.39, 0.24, lag + 0.031)
       break
+    }
     case 'kill':
       // Short gear impact followed by the confirmation cue.
       burst(520, 0.18, 0.36)
@@ -379,23 +440,37 @@ export function scheduleEffect(
       tone(124, 39, 0.47, 0.5)
       burst(920, 0.3, 0.53)
       break
-    case 'reload':
-      for (const t of [0, 0.22, 0.82, 1.12]) {
+    case 'reload': {
+      const duration = weaponOf(p).reload
+      for (const t of [0, 0.23 * duration, 0.68 * duration, 0.83 * duration]) {
         burst(1900, 0.115, 0.42, t)
         tone(470 * pitch, 88, 0.094, 0.16, t + 0.027, 'triangle')
       }
-      tone(240, 730, 0.35, 0.066, 0.88)
+      tone(240, 730, 0.35, 0.066, 0.68 * duration)
       break
-    case 'impact':
+    }
+    case 'impact': {
+      const delay = 0.006 + Math.hypot(distance, e.pos.y - p.y) / 343
       if (e.surface === 'concrete') {
-        burst(680, 0.16, 0.29)
-        burst(2800, 0.08, 0.12, 0.038)
-        break
+        burst(520, 0.165, 0.62, delay, 0.68)
+        burst(2750, 0.11, 0.41, delay + 0.002)
+        for (let i = 0; i < 4; i++)
+          burst(
+            1900 + Math.random() * 3300,
+            0.061,
+            0.16 / (1 + i * 0.36),
+            delay + 0.046 + i * 0.046 + Math.random() * 0.024,
+            2,
+          )
+      } else {
+        burst(3500, 0.086, 0.53, delay, 1.25)
+        burst(790, 0.152, 0.39, delay, 0.78)
+        tone(923 * pitch, 896 * pitch, 0.29, 0.093, delay)
+        tone(2640 * pitch, 2580 * pitch, 0.36, 0.057, delay + 0.001)
+        tone(4260 * pitch, 3910 * pitch, 0.157, 0.045, delay + 0.003)
       }
-      tone(3260 * pitch, 2260, 0.17, 0.046, 0.012, 'sine')
-      burst(3600, 0.114, 0.32, 0, 1.5)
-      tone(1230 * pitch, 400, 0.062, 0.07, 0.005, 'triangle')
       break
+    }
     case 'relay-start':
       // A short activation tone, different from the completion cue below.
       burst(1600, 0.1, 0.17, 0, 1.8)
@@ -416,6 +491,11 @@ export function scheduleEffect(
       tone(810, 920, 0.15, 0.16, 0.07, 'triangle')
       tone(1170, 1040, 0.22, 0.14, 0.24, 'triangle')
       tone(290, 190, 0.4, 0.15, 0.38, 'sine')
+      break
+    case 'slide':
+      burst(470, 0.53, 0.39)
+      burst(1850, 0.38, 0.14, 0.045)
+      tone(102, 45, 0.24, 0.14)
       break
     case 'step':
     case 'jump':

@@ -5,8 +5,8 @@ The game reads local copies at runtime. Original work below belongs to the exist
 | Shipped asset | Source and modifications | License |
 |---|---|---|
 | `public/models/station.glb` | Original Kestrel Station layout in [map.ts](src/map.ts) and [station.ts](tools/station.ts). Instanced buildings, crates, dishes, apron, relays, signage and cliffs. [world.ts](src/world.ts) binds painted PBR materials and contact shading. | Project original |
-| `public/models/patrol.glb` | Original [patrol.ts](tools/patrol.ts) uniforms, footwear, weapon, rig and cloth maps. [infantry.ts](src/infantry.ts) animates the eight joints at runtime. Scout and heavy outfits are for the full mission. | Project original |
-| `public/models/pulse.glb` | Original VX-24, support arm, grip hand, magazine, optics and shroud from [model.py](tools/model.py). [models.ts](src/models.ts) applies local wear and textile detail. | Project original |
+| `public/models/patrol.glb` | Original [patrol.ts](tools/patrol.ts) uniforms, footwear, weapon, rig and cloth maps. Legacy asset, no longer loaded. | Project original |
+| `public/models/pulse.glb` | Original VX-24, support arm, grip hand, magazine, optics and shroud from [model.py](tools/model.py). Legacy asset, no longer loaded. | Project original |
 | `public/models/warden.glb` | Legacy unused sentry from [model.py](tools/model.py). | Project original |
 | `public/textures/diff.ktx2` | Poly Haven [Concrete Floor 02](https://polyhaven.com/a/concrete_floor_02), 1K diffuse, sRGB | [CC0 1.0](https://polyhaven.com/license) |
 | `public/textures/nor_gl.ktx2` | Same [Concrete Floor 02](https://polyhaven.com/a/concrete_floor_02), 1K OpenGL normal, linear | [CC0 1.0](https://polyhaven.com/license) |
@@ -33,13 +33,13 @@ Project-original additions include the roof equipment, pipes, railings, ladders 
 
 ## Rebuilding
 
-With Vite running, run `node tools/bake.mjs http://localhost:5173` using the actual dev origin. This exports station and patrol GLBs via local Chrome. Rebuild after moving cover in the map. Run `blender -b --factory-startup -P tools/model.py -- --weapon-only` for the view model. Use a fresh background Blender process.
+With Vite running, run `node tools/bake.mjs http://localhost:5173` using the actual dev origin. This exports station and patrol GLBs via local Chrome. Rebuild after moving cover in the map. Run `blender -b --factory-startup -P tools/model.py -- --weapon-only` for the legacy view model. Use a fresh background Blender process.
 
 Keep source JPEGs and HDR panoramas outside the repository. The floor conversions used Basis Universal 1.16.3 with `-ktx2 -mipmap -q 170`, `-srgb` for diffuse and `-linear` for the two data textures. The HDR probe and GLB-embedded details retain their own formats.
 
-## Relay Assault sentry
+## Operators and bots
 
-Only Relay Assault uses `public/models/sentry.glb`. The full mission retains `patrol.glb`. The 88-joint sentry includes WebP base color, normal and metallic-roughness textures. It carries the existing project's VX-24 receiver, shroud and magazine. The enemy uses no first-person arm meshes. The public menu links to [distributed credits](public/credits.txt).
+All modes and the loadout preview use `public/models/sentry.glb`. The 88-joint sentry includes WebP base color, normal and metallic-roughness textures. It carries rigid parts from the licensed carbine below. Runtime additions include headgear, team colors, stance animation and foot placement. The enemy uses no first-person arm meshes. The public menu links to [distributed credits](public/credits.txt).
 
 | Source | License | Use and modifications |
 |---|---|---|
@@ -50,9 +50,9 @@ Only Relay Assault uses `public/models/sentry.glb`. The full mission retains `pa
 
 Both body licenses were checked against Sketchfab's model metadata. Retain the credits with public builds. To regenerate the GLB, place `soldier.glb` and `soldier_tac.glb` from the pinned revision in an external directory and run `node tools/retarget.mjs /path/to/directory` from the project root. This conversion expects the pinned buffer layout and bone names.
 
-## Relay Assault first-person VX-24
+## First-person weapons and arms
 
-The first-person presentation in Relay Assault uses a licensed M4A1 model under the existing fictional VX-24 game name. The full mission and the sentry retain the original project weapon. The appearance of those weapons differs. [Public credits](public/credits.txt) ship alongside the game.
+All modes use the licensed M4A1 as the base for the VX-24, Kite-32 and Atlas-12. Project additions include the reflex sight, scope, barrel extension, glove and receiver finishes, and runtime animations. The map cards in `public/maps` are in-engine captures. [Public credits](public/credits.txt) ship alongside the game.
 
 | Asset and source | License | Use |
 |---|---|---|
@@ -64,3 +64,11 @@ The first-person presentation in Relay Assault uses a licensed M4A1 model under 
 | [Meshoptimizer](https://github.com/zeux/meshoptimizer) by Arseny Kapoulkine | [MIT](public/licenses/meshoptimizer.txt) | GLB decoder supplied with Three.js. |
 
 All four model licenses were verified against Sketchfab metadata. The pinned [provenance record](https://github.com/cktang88/3d-fps/blob/a8ae6dc11cb0cd89e75b234fda37de2d0987c499/README.md#L379-L412) describes the intermediate conversion. Use `fp/m4a1.glb` as `vx24.glb` with the two adjacent arm WebPs. Run `python3 tools/sight.py /path/to/weapons/optics.glb` for the holographic sight using the pinned revision. Only the holographic assembly is included. The new motion is authored in [rifle.ts](src/rifle.ts). No Fab motion data or source images are needed.
+
+## Phase 1 gunfire and impacts
+
+The brass profile, impact marks, flash, smoke and debris in [residue.ts](src/residue.ts) and [view.ts](src/view.ts) are project-original runtime effects. The rifle, incoming fire, metal and concrete impacts, brass contacts and stereo reflections in [audio.ts](src/audio.ts) use original Web Audio synthesis. [ballistics-fx.ts](src/ballistics-fx.ts) supplies shared contact timing. No external recordings, impulse responses, textures or additional licenses are required.
+
+### Prism Exchange at dusk
+
+The arena reuses the existing Concrete Floor 02, Metal Plate 02, Rocky Ridge sky and Industrial Sunset lighting assets credited above. All transit graphics, office windows, markings, freight labels and structures are generated locally in `src/exchange.ts` and `src/exchange-surfaces.ts`. The screenshots in the comparison are local game captures.

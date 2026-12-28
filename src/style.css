@@ -974,3 +974,13 @@ dialog nav {
     bottom: 13%;
   }
 }
+[data-action='prone'] {
+  left: calc(24% + 57px);
+  bottom: 10%;
+}
+@media (orientation:portrait) {
+  .touch #touch [data-action='prone'] {
+    left: calc(7% + 57px);
+    bottom: calc(var(--hud-bottom) + 70px);
+  }
+}

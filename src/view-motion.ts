@@ -1,3 +1,4 @@
+import { weaponOf } from "./loadout";
 import type { Input, State } from "./types";
 
 // Presentation only: never alters player location, orientation, hit detection, or timings.
@@ -17,6 +18,8 @@ type Pose = {
   ads: number;
   sprint: number;
   dive: number;
+  stride: number;
+  drive: number;
   bobX: number;
   bobY: number;
   swayX: number;
@@ -35,6 +38,8 @@ export function viewMotion() {
     ads: 0,
     sprint: 0,
     dive: 0,
+    stride: 0,
+    drive: 0,
     bobX: 0,
     bobY: 0,
     swayX: 0,
@@ -70,7 +75,11 @@ export function viewMotion() {
   ): Pose {
     const dt = clamp(seconds, 0, 0.1);
     const canAim = input.aim && !p.reload && !p.sprinting && !p.diving;
-    aim = approach(aim, Number(canAim), dt / AIM_TRANSITION_SECONDS);
+    aim = approach(
+      aim,
+      Number(canAim),
+      dt / (p.weapon ? weaponOf(p).ads : AIM_TRANSITION_SECONDS),
+    );
     sprint = approach(sprint, Number(p.sprinting), dt / 0.19);
     dive = approach(dive, Number(p.diving), dt / 0.13);
     pose.ads = smooth(aim);
@@ -81,7 +90,9 @@ export function viewMotion() {
     const speed = dt > 0 && distance < 1.5 ? distance / dt : 0;
     const pace = clamp(speed / 4.6, 0, 1);
     moving = damp(moving, pace, dt, 12);
-    stride += Math.min(distance, 1.5) * 2.1;
+    if (distance < 1.5) stride += distance * (2.1 - 0.56 * pose.sprint);
+    pose.stride = stride;
+    pose.drive = reduced ? 0 : moving * pose.sprint;
     const yaw = sampled && dt > 0 ? angleDelta(p.yaw, lastYaw) / dt : 0;
     const pitch = sampled && dt > 0 ? angleDelta(p.pitch, lastPitch) / dt : 0;
     swayX = damp(swayX, clamp(yaw * 0.003, -0.024, 0.024), dt, 15);
@@ -99,11 +110,12 @@ export function viewMotion() {
     pose.swayX = swayX * amplitude;
     pose.swayY = swayY * amplitude;
     pose.cameraBob = pose.bobY * 0.44;
-    pose.kick = reduced ? 0 : kick;
+    pose.kick = reduced ? 0 : kick * weaponOf(p).recoil;
     pose.cameraKick = pose.kick * (0.012 - pose.ads * 0.007);
     pose.cameraYaw = direction * pose.cameraKick * 0.35;
     pose.flash = flash > 0;
-    pose.fov = 70 - 16 * pose.ads + (reduced ? 0 : 3 * pose.sprint);
+    pose.fov =
+      70 - (70 - weaponOf(p).zoom) * pose.ads + (reduced ? 0 : 3 * pose.sprint);
     kick *= Math.exp(-dt * 22);
     flash = Math.max(0, flash - dt);
     return pose;

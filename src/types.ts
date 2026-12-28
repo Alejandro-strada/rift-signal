@@ -4,6 +4,7 @@ export type Input = {
   right: number
   jump: boolean
   sprint: boolean
+  prone?: boolean
   crouch: boolean
   fire: boolean
   aim: boolean
@@ -11,9 +12,18 @@ export type Input = {
   use: boolean
   pulse?: boolean
 }
+export type Stance = 'stand' | 'slide' | 'crouch' | 'prone'
 export type Enemy = Vec & {
+  stance?: Stance
+  crouchBlend?: number
+  slideBlend?: number
+  proneBlend?: number
+  reloading?: number
+  aimPitch?: number
   hp: number
   id: number
+  ally?: boolean
+  facing?: number
   kind?: 'standard' | 'scout' | 'heavy'
   stunned?: number
   lock?: { x: number; z: number }
@@ -27,6 +37,7 @@ export type EventFX = {
     | 'use'
     | 'reload'
     | 'enemy'
+    | 'slide'
     | 'step'
     | 'jump'
     | 'land'
@@ -36,18 +47,29 @@ export type EventFX = {
   pos: Vec
   end?: Vec
   enemyId?: number
+  normal?: Vec
   surface?: 'concrete' | 'metal'
   critical?: boolean
 }
 export type State = {
+  match?: {
+    blue: number
+    red: number
+    limit: number
+    respawn: number
+    deaths: number
+  }
   assault?: boolean
   player: Vec & {
+    weapon?: number
+    operator?: number
     yaw: number
     pitch: number
     hp: number
     ammo: number
     reload: number
     sprinting: boolean
+    stance?: Stance
     diving: boolean
   }
   enemies: Enemy[]

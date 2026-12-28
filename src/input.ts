@@ -54,13 +54,14 @@ export function controls(active: () => boolean, pause: () => void) {
     lx = 0,
     ly = 0,
     padPause = false,
+    fireGrace = 0,
     pulseGrace = 0
   const canvas = $('screen')
   if (touch) document.body.classList.add('touch')
   function clear() {
     keys.clear()
     buttons.clear()
-    mx = my = stickX = stickY = pulseGrace = 0
+    mx = my = stickX = stickY = fireGrace = pulseGrace = 0
     look = -1
     $('stick').firstElementChild!.removeAttribute('style')
   }
@@ -96,6 +97,7 @@ export function controls(active: () => boolean, pause: () => void) {
   canvas.onmousedown = (e) => {
     if (active() && !document.body.classList.contains('touch')) {
       lock()
+      if (e.button === 0) fireGrace = 0.035
       keys.add('Mouse' + e.button)
     }
   }
@@ -122,7 +124,10 @@ export function controls(active: () => boolean, pause: () => void) {
           look = e.pointerId
           lx = e.clientX
           ly = e.clientY
-        } else buttons.set(e.pointerId, el.dataset.action || 'stick')
+        } else {
+          if (el.dataset.action === 'fire') fireGrace = 0.035
+          buttons.set(e.pointerId, el.dataset.action || 'stick')
+        }
       }
       el.onpointermove = (e) => {
         if (e.pointerId === look) {
@@ -177,6 +182,8 @@ export function controls(active: () => boolean, pause: () => void) {
     mx = my = 0
     // Keep brief taps long enough to reach the fixed-rate simulation, even
     // when the render loop is faster than the physics step.
+    const fire = fireGrace > 0 || held('Mouse0', 'fire', 7)
+    fireGrace = Math.max(0, fireGrace - dt)
     const pulse = pulseGrace > 0 || held('KeyQ', 'pulse', 4)
     pulseGrace = Math.max(0, pulseGrace - dt)
     const key = (a: string, b: string) =>
@@ -189,8 +196,9 @@ export function controls(active: () => boolean, pause: () => void) {
         held('ShiftLeft', 'sprint', 10) ||
         keys.has('ShiftRight') ||
         stickY < -0.9,
+      prone: held('KeyZ', 'prone', 11),
       crouch: held('KeyC', 'crouch', 1) || keys.has('ControlLeft'),
-      fire: held('Mouse0', 'fire', 7),
+      fire,
       aim,
       reload: held('KeyR', 'reload', 2),
       use: held('KeyE', 'use', 3),

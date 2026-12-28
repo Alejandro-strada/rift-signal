@@ -1,0 +1,315 @@
+#home {
+  background:
+    linear-gradient(90deg, #060b10b8, transparent 56%),
+    linear-gradient(0deg, #060b11 0%, #071018cc 18%, transparent 46%);
+  padding: 0 clamp(20px, 5vw, 108px);
+  overflow-y: auto;
+  --line: #c7e3ef4f;
+}
+#home:not([hidden]) {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 2.4vh;
+}
+.utility,
+.brand,
+.choice,
+.eyebrow {
+  display: flex;
+  align-items: center;
+}
+.utility {
+  height: clamp(58px, 9vh, 96px);
+  gap: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.utility button {
+  background: #0c151d66;
+  min-height: 36px;
+  font-size: 15px;
+}
+.brand {
+  font-size: 29px;
+  letter-spacing: 0.018em;
+  font-weight: 800;
+  margin-right: auto;
+}
+.brand img {
+  margin-right: 12px;
+}
+.brand b {
+  color: var(--accent);
+}
+.armory {
+  align-self: center;
+  width: clamp(335px, 32vw, 510px);
+}
+.eyebrow,
+.choice small,
+.deployment small,
+#loading {
+  font: var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+}
+.eyebrow {
+  color: #bcd1dc;
+  gap: 12px;
+}
+.eyebrow:before {
+  content: '';
+  width: 23px;
+  height: 3px;
+  background: var(--accent);
+}
+.armory h1 {
+  font-size: clamp(56px, 10vh, 122px);
+  text-transform: uppercase;
+  line-height: 0.96;
+  margin: 0.1em 0 0.26em;
+}
+.choice {
+  border: 1px solid var(--line);
+  background: linear-gradient(95deg, #172531de, #13233291);
+  margin-top: 10px;
+}
+.choice div {
+  flex: 1;
+  padding: clamp(9px, 1.6vh, 20px) 4px;
+}
+.choice button {
+  align-self: stretch;
+  font: 26px system-ui;
+  border: none;
+  width: 14%;
+  padding: 0;
+  background: none;
+}
+.choice strong,
+.choice span {
+  display: block;
+}
+.choice strong {
+  font-size: clamp(24px, 4.2vh, 46px);
+  line-height: 1.08;
+  text-transform: uppercase;
+}
+.choice small {
+  color: #ffa56e;
+  font-size: 11px;
+}
+.choice span {
+  color: #c3d3dd;
+  font: clamp(12px, 0.93vw, 15px)/1.4 system-ui;
+  margin-top: 4px;
+}
+.deployment {
+  padding-bottom: 4.5vh;
+}
+.deployment a {
+  margin-left: auto;
+  color: #c4d5dc;
+  letter-spacing: 0.05em;
+  text-decoration: none;
+  padding: 6px;
+}
+.deployment nav {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 10px;
+}
+.deployment button {
+  display: flex;
+  position: relative;
+  flex-direction: column;
+  align-items: start;
+  justify-content: end;
+  text-align: left;
+  height: clamp(104px, 16vh, 196px);
+  font-size: clamp(20px, 2.2vw, 40px);
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  padding: 1.5vh 1.45vw;
+  background:
+    linear-gradient(0deg, #08111afc, #08111a88 51%, #08111a11),
+    var(--map) center 38% / cover;
+}
+.deployment button:after {
+  content: '↗';
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  font: 21px system-ui;
+  color: white;
+  text-shadow: 0 1px 4px #000;
+}
+.deployment small {
+  color: #fff;
+  letter-spacing: 0.08em;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.deployment #arena {
+  --map: url(/maps/arena.jpg);
+}
+.deployment #slice {
+  --map: url(/maps/slice.jpg);
+}
+.deployment #start {
+  --map: url(/maps/start.jpg);
+}
+#home button:is(:hover, :focus-visible) {
+  color: white;
+  border-color: var(--accent);
+  box-shadow: inset 0 -3px var(--accent);
+  outline: 1px solid var(--accent);
+}
+.choice button:is(:hover, :focus-visible),
+.utility button:is(:hover, :focus-visible) {
+  background: #993c19;
+}
+#loading {
+  position: absolute;
+  top: 45%;
+  right: 14%;
+  color: #fd9;
+}
+@media (max-width: 760px) {
+  .armory {
+    width: min(62vw, 335px);
+  }
+  .utility button {
+    padding: 0 9px;
+    font-size: 13px;
+  }
+  .brand {
+    font-size: 21px;
+  }
+  .brand img {
+    width: 25px;
+    margin-right: 6px;
+  }
+  .choice span {
+    font-size: 11px;
+  }
+  .eyebrow {
+    font-size: 10px;
+    gap: 7px;
+  }
+  .deployment nav {
+    gap: 6px;
+  }
+  .deployment button {
+    font-size: 18px;
+    padding: 8px;
+  }
+  .deployment small {
+    font-size: 9px;
+    letter-spacing: 0;
+  }
+  .deployment button:after {
+    font-size: 16px;
+    right: 8px;
+    top: 4px;
+  }
+}
+@media (max-width: 560px) and (orientation: portrait) {
+  #home {
+    padding: 0 14px;
+  }
+  .deployment nav {
+    grid-template-columns: 1fr;
+  }
+  .deployment button {
+    height: clamp(58px, 9vh, 94px);
+    padding: 8px 14px;
+    background-position: center 44%;
+    font-size: 22px;
+  }
+  .deployment {
+    padding-bottom: 2vh;
+  }
+  .armory h1 {
+    font-size: 48px;
+  }
+  .choice {
+    background: #09131de0;
+  }
+  .armory {
+    width: 64vw;
+  }
+  .choice div {
+    padding: 7px 2px;
+  }
+  .choice small {
+    font-size: 9px;
+  }
+  .choice span {
+    margin-top: 1px;
+  }
+  #loading {
+    top: 12%;
+    right: 6%;
+    font-size: 10px;
+  }
+}
+@media (max-height: 580px) {
+  #home:not([hidden]) {
+    gap: 1vh;
+  }
+  .utility {
+    height: 46px;
+  }
+  .utility button {
+    min-height: 30px;
+  }
+  .armory h1 {
+    font-size: 36px;
+    margin: 0;
+  }
+  .armory > .eyebrow {
+    display: none;
+  }
+  .choice {
+    margin-top: 5px;
+  }
+  .choice div {
+    padding: 4px;
+  }
+  .choice small {
+    font-size: 9px;
+  }
+  .choice span {
+    font-size: 10px;
+    margin: 0;
+  }
+  .choice strong {
+    font-size: 20px;
+  }
+  .deployment {
+    padding-bottom: 2vh;
+  }
+  .deployment nav {
+    margin-top: 2px;
+  }
+  .deployment button {
+    height: clamp(55px, 17vh, 86px);
+    font-size: 18px;
+    padding: 6px 10px;
+  }
+  .deployment button:after {
+    top: 4px;
+    right: 6px;
+    font-size: 14px;
+  }
+  .deployment small {
+    font-size: 9px;
+  }
+  .deployment a {
+    padding: 0;
+  }
+  .eyebrow {
+    font-size: 10px;
+  }
+}

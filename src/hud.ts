@@ -1,4 +1,5 @@
-import { goals, blocks } from './map'
+import { weaponOf, operators } from './loadout'
+import { goals, blocks, exchange } from './map'
 import type { EventFX, State } from './types'
 import { $, options } from './input'
 import { Vector3, type PerspectiveCamera } from 'three'
@@ -7,7 +8,7 @@ import { findLock } from './target-lock'
 const contact = new Vector3()
 function updateLock(s: State, cam: PerspectiveCamera, ads: boolean) {
   const el = $('target-lock')
-  const point = ads && findLock(s.enemies, cam)
+  const point = ads && findLock(s.enemies, cam, !!s.match)
   el.hidden = !point
   if (point)
     el.style.transform = `translate(-50%, -50%) translate(${(point.x * innerWidth) / 2}px, ${(-point.y * innerHeight) / 2}px) rotate(45deg)`
@@ -46,6 +47,7 @@ export function noteHudEvent(e: EventFX, s: State) {
   }
   if (
     e.kind !== 'enemy' ||
+    (s.match && (e.enemyId ?? 6) < 6) ||
     Math.hypot(e.pos.x - s.player.x, e.pos.z - s.player.z) > SENSOR_RANGE
   )
     return
@@ -121,7 +123,7 @@ function drawRadar(s: State) {
   ctx.fillStyle = '#acbcc87a'
   ctx.strokeStyle = '#ddf7f9e0'
   ctx.lineWidth = 2.1
-  for (const b of blocks) {
+  for (const b of s.match ? exchange : blocks) {
     const left = (b.x - p.x - b.w / 2) * scale,
       top = (b.z - p.z - b.d / 2) * scale
     ctx.globalAlpha = b.h < 2 ? 0.68 : 1
@@ -150,10 +152,18 @@ function drawRadar(s: State) {
   // All mission points stay identifiable, including points outside the current range.
   // Stagger clamped markers so distant objectives on the same bearing remain legible.
   const placed: { x: number; y: number }[] = []
-  const markerOrder = [
-    s.stage,
-    ...goals.map((_, i) => i).filter((i) => !s.assault && i !== s.stage),
-  ]
+  for (const ally of s.enemies) {
+    if (!ally.ally) continue
+    const m = local(ally.x, ally.z)
+    ctx.fillStyle = '#42ffff'
+    ctx.fillRect(m.x - 4, m.y - 4, 8, 8)
+  }
+  const markerOrder = s.match
+    ? []
+    : [
+        s.stage,
+        ...goals.map((_, i) => i).filter((i) => !s.assault && i !== s.stage),
+      ]
   markerOrder.forEach((i) => {
     const goal = goals[i]
     const m = local(goal.x, goal.z),
@@ -248,7 +258,8 @@ export function hud(
   checkpoint: number,
 ) {
   const fov = camera.fov
-  updateLock(s, camera, fov === 54)
+  const weapon = weaponOf(s.player)
+  updateLock(s, camera, Math.abs(fov - weapon.zoom) < 0.001)
   const p = s.player,
     g = goals[s.stage],
     dx = g.x - p.x,
@@ -264,7 +275,9 @@ export function hud(
   const hp = Math.ceil(p.hp)
   html(
     'health',
-    '<small>VITALS</small><strong>' +
+    '<small>' +
+      operators[p.operator ?? 0].name.toUpperCase() +
+      '</small><strong>' +
       hp +
       '</strong><span class="vital-state">' +
       (hp < 36 ? 'CRITICAL' : hp < 100 ? 'DAMAGED' : 'STABLE') +
@@ -274,7 +287,11 @@ export function hud(
     hp < 36 ? 'critical' : hp < 100 ? 'hurt' : 'stable'
   html(
     'ammo-info',
-    '<small>VX-24 <span>FULL-AUTO</span></small><strong>' +
+    '<small>' +
+      weapon.name +
+      ' <span>' +
+      (p.weapon === 2 ? 'SEMI-AUTO' : 'FULL-AUTO') +
+      '</span></small><strong>' +
       String(p.ammo).padStart(2, '0') +
       '</strong> <b aria-label="Unlimited reserve">/ ∞</b>',
   )
@@ -312,19 +329,21 @@ export function hud(
 
   html(
     'objective-info',
-    (s.assault
-      ? '<small>RELAY ASSAULT / 01</small><strong>'
-      : '<small>SECTOR 0' + (s.stage + 1) + ' / 03</small><strong>') +
-      target +
-      '</strong><span class="objective-detail">' +
-      (n
-        ? n + (n === 1 ? ' enemy remaining' : ' enemies remaining')
-        : s.stage < 2
-          ? s.relayActive
-            ? 'Defend the relay'
-            : 'Activate relay'
-          : 'Enter extraction zone') +
-      '</span>',
+    s.match
+      ? `<small>PRISM EXCHANGE · 6V6</small><strong><b style="color:#64ffff">BLUE ${s.match.blue}</b> / <b style="color:#ff809e">RED ${s.match.red}</b></strong><span class="objective-detail">First to ${s.match.limit} · ${s.kills} K / ${s.match.deaths} D</span>`
+      : (s.assault
+          ? '<small>RELAY ASSAULT / 01</small><strong>'
+          : '<small>SECTOR 0' + (s.stage + 1) + ' / 03</small><strong>') +
+          target +
+          '</strong><span class="objective-detail">' +
+          (n
+            ? n + (n === 1 ? ' enemy remaining' : ' enemies remaining')
+            : s.stage < 2
+              ? s.relayActive
+                ? 'Defend the relay'
+                : 'Activate relay'
+              : 'Enter extraction zone') +
+          '</span>',
   )
   const relay = $('relay-progress')
   relay.hidden = !s.relayActive
@@ -342,16 +361,22 @@ export function hud(
   }
   html(
     'notice',
-    p.reload
-      ? 'RELOADING'
-      : !n && !s.relayActive && dist <= 2.7
-        ? (document.body.classList.contains('touch') ? 'USE' : '[ E ]') +
-          (s.stage === 2 ? ' EXTRACT' : ' ACTIVATE RELAY')
-        : s.assault && p.z < 6.85
-          ? 'SECTOR LIMIT'
-          : checkpoint > 0
-            ? 'CHECKPOINT SAVED'
-            : '',
+    s.match?.respawn
+      ? 'RESPAWN · ' + Math.ceil(s.match.respawn)
+      : p.reload
+        ? 'RELOADING'
+        : p.stance && p.stance !== 'stand'
+          ? p.stance.toUpperCase()
+          : s.match
+            ? ''
+            : !n && !s.relayActive && dist <= 2.7
+              ? (document.body.classList.contains('touch') ? 'USE' : '[ E ]') +
+                (s.stage === 2 ? ' EXTRACT' : ' ACTIVATE RELAY')
+              : s.assault && p.z < 6.85
+                ? 'SECTOR LIMIT'
+                : checkpoint > 0
+                  ? 'CHECKPOINT SAVED'
+                  : '',
   )
   html(
     'compass',
@@ -390,6 +415,11 @@ export function hud(
           : '',
   )
   $('reticle').style.opacity = String(Math.max(0, Math.min(1, (fov - 59) / 7)))
+  $('goal').hidden = !!s.match
+  if (s.match) {
+    drawRadar(s)
+    return
+  }
   const f = (innerHeight * 0.5) / Math.tan((fov * Math.PI) / 360)
   // Anchor the pointer to the relay cap or extraction pad in world space.
   contact.set(g.x, s.stage === 2 ? 0.34 : 1.78, g.z).project(camera)

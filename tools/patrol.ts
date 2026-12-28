@@ -168,6 +168,7 @@ function uniform(kind: NonNullable<Enemy['kind']>, material: T.Material) {
     }
     if (heavy) box(armor, side * 0.23, 0.23, 0.035, 0.095, 0.245, 0.162)
   }
+  const vest = finish()
   // A recessed face mask under a folded hood, or a reinforced helmet and visor.
   oval(rubber, 0, 0.679, 0.064, 0.122, 0.155, 0.133)
   if (heavy) {
@@ -233,9 +234,6 @@ function uniform(kind: NonNullable<Enemy['kind']>, material: T.Material) {
     }
   }
   link(armor, [-0.062, 0.716, 0.19], [-0.062, 0.716, 0.236], 0.034)
-  box(trim, 0.145, 0.46, 0.167, 0.037, 0.027, 0.016)
-  if (kind === 'scout')
-    link(rubber, [0.18, 0.39, -0.2], [0.19, 0.86, -0.24], 0.009)
   if (heavy) {
     for (const side of [-1, 1]) {
       link(rig, [side * 0.05, 0.871, 0.11], [side * 0.093, 0.765, 0.17], 0.011)
@@ -249,7 +247,6 @@ function uniform(kind: NonNullable<Enemy['kind']>, material: T.Material) {
     }
     link(armor, [0.138, 0.779, 0.033], [0.138, 0.779, 0.181], 0.031)
     link(silverPlate, [0.138, 0.779, 0.181], [0.138, 0.779, 0.192], 0.021)
-    link(rubber, [0.19, 0.305, -0.18], [0.24, 0.871, -0.228], 0.009)
   } else {
     for (const side of [-1, 1]) {
       link(
@@ -271,13 +268,18 @@ function uniform(kind: NonNullable<Enemy['kind']>, material: T.Material) {
         0.017,
       )
     }
-    if (kind === 'scout') {
-      // A high radio pack, whip and asymmetric hood tail distinguish runners.
-      box(fabric, 0.22, 0.375, -0.17, 0.164, 0.384, 0.184)
-      link(rubber, [0.26, 0.455, -0.18], [0.351, 0.915, -0.22], 0.009)
-      link(webbing, [0.26, 0.455, -0.18], [0.294, 0.632, -0.196], 0.021)
-      link(fabric, [-0.09, 0.547, -0.084], [-0.32, 0.262, -0.265], 0.076, 0.02)
-    }
+  }
+  const head = finish()
+  head.geometry.translate(0, -0.54, 0)
+  box(trim, 0.145, 0.46, 0.167, 0.037, 0.027, 0.016)
+  if (heavy) link(rubber, [0.19, 0.305, -0.18], [0.24, 0.871, -0.228], 0.009)
+  if (kind === 'scout') {
+    link(rubber, [0.18, 0.39, -0.2], [0.19, 0.86, -0.24], 0.009)
+    // A high radio pack, whip and asymmetric hood tail distinguish runners.
+    box(fabric, 0.22, 0.375, -0.17, 0.164, 0.384, 0.184)
+    link(rubber, [0.26, 0.455, -0.18], [0.351, 0.915, -0.22], 0.009)
+    link(webbing, [0.26, 0.455, -0.18], [0.294, 0.632, -0.196], 0.021)
+    link(fabric, [-0.09, 0.547, -0.084], [-0.32, 0.262, -0.265], 0.076, 0.02)
   }
   link(
     kind === 'scout' ? 0xb9a484 : webbing,
@@ -408,7 +410,7 @@ function uniform(kind: NonNullable<Enemy['kind']>, material: T.Material) {
   const arms = finish()
   arms.geometry.translate(0, -0.43, 0)
   arms.position.y = 0.43
-  return { body, arms }
+  return { body, arms, vest, head }
 }
 
 export function patrol() {
@@ -540,6 +542,7 @@ export function patrol() {
     list.push(g)
   }
   const spine = joint('Spine', root, 0, 0.886)
+  const neck = joint('Neck', spine, 0, 0.54)
   const shoulder = joint('Shoulders', spine, 0, 0.43)
   for (const sign of [-1, 1]) {
     const side = sign < 0 ? 'L' : 'R'
@@ -564,6 +567,8 @@ export function patrol() {
   }
   for (const kind of ['standard', 'scout', 'heavy'] as const) {
     const parts = gear.slice()
+    skin(jackets[kind].vest, spine, parts)
+    skin(jackets[kind].head, neck, parts)
     skin(jackets[kind].body, spine, parts)
     skin(jackets[kind].arms, shoulder, parts)
     attach(kind, parts, mat)
