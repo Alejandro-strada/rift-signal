@@ -117,3 +117,10 @@ Lighting combines an HDR probe, PCF shadows, contact shading, packed concrete AO
 ### Limits
 
 The scene remains stylized at close range. Original rigid-weight armor and shared shoulder motion limit natural deformation. The arms use articulated object transforms. The runtime still generates small effects, sky, surface wear and markings. Only the concrete set is KTX2. AO is texture and contact based. The HDRI lights the scene while the original painted sky stays visible. Impact classification assumes all upright cover is metal. Audio has no independent listening or loudness certification. Sustained performance on a mid-range laptop, physical phones and the entire campaign after these changes remain unverified. No publication or large source images added.
+Phase 3 remains open until the designated Cargo reference can be compared alongside Celerium and Plaza. No Phase 4 verdict or publication.
+
+## Phase 5 QA evidence
+
+The supplied [QA report](docs/phase5/README.md) compares production builds `6d128d8` and `0e0b785`; the [independent referee audit](docs/phase5/round1.md) approved its visual comparisons and mission route. The report records 24 passing tests, TypeScript and Vite checks, browser smoke coverage, and a scripted mission completed in Chromium, Firefox and WebKit. Supporting captures and profiler data are included in `docs/phase5/`.
+
+The short six-second performance samples were refresh-rate limited at about 60 FPS and do not establish sustained GPU capacity. Physical phones and controllers remain untested, and the audio check establishes signal integrity rather than listening quality. The report also notes the larger JavaScript bundle and Vite size advisory.
