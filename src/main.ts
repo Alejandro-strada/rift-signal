@@ -69,9 +69,10 @@ function menu() {
   $('home').hidden = false
   $('hud').hidden = true
 }
+let assault = false
 function play(mode: 'new' | 'resume' | 'retry') {
   if (mode !== 'resume') {
-    state = mode === 'new' ? create(o.difficulty) : retry(state)
+    state = mode === 'new' ? create(o.difficulty, assault) : retry(state)
     hit = hurt = checkpoint = 0
     hitKind = 'hit'
     renderer.reset()
@@ -222,7 +223,9 @@ function finish() {
     won ? 'Signal restored' : 'Signal lost',
     '<p>' +
       (won
-        ? 'Both relays online. Extraction complete.'
+        ? state.assault
+          ? 'First relay secured. Assault complete.'
+          : 'Both relays online. Extraction complete.'
         : 'Your checkpoint is secure.') +
       '<br>' +
       state.kills +
@@ -351,7 +354,16 @@ else
       )
       start.textContent = 'Start mission'
       start.disabled = false
-      start.onclick = () => play('new')
+      start.onclick = () => {
+        assault = false
+        play('new')
+      }
+      const slice = $<HTMLButtonElement>('slice')
+      slice.disabled = false
+      slice.onclick = () => {
+        assault = true
+        play('new')
+      }
       requestAnimationFrame(frame)
     })
     .catch((e) => {

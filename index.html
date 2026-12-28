@@ -21,10 +21,12 @@
         <div class="tag">MISSION &nbsp; 01 &nbsp; / &nbsp; KESTREL STATION</div>
         <h1>RIFT<span>SIGNAL</span></h1>
         <p>
-          Clear the patrols. Restore both relays.<br />Reach the extraction zone.
+          Clear the patrols. Restore both relays.<br />Reach the extraction
+          zone.
         </p>
         <nav>
           <button class="primary" id="start" disabled>Loading…</button
+          ><button id="slice" disabled>Relay Assault</button
           ><button id="settings">Settings</button
           ><button id="controls">Controls</button>
         </nav>
@@ -107,11 +109,14 @@
             stroke-width="1.6"
             aria-hidden="true"
           >
-            <path d="M9 8V4h6v4m-7 0h8l2 5v6l-2 2H8l-2-2v-6zM7 13h10M7 17h10M11 4V2h6l3 7"/>
-            <path d="M4 9Q1 14 4 19M20 11q3 3 0 8" stroke-width="1"/>
+            <path
+              d="M9 8V4h6v4m-7 0h8l2 5v6l-2 2H8l-2-2v-6zM7 13h10M7 17h10M11 4V2h6l3 7"
+            />
+            <path d="M4 9Q1 14 4 19M20 11q3 3 0 8" stroke-width="1" />
           </svg>
           <div>
-            <span>EMP PULSE</span><i id="charge" aria-hidden="true"></i><b id="pulse-value" aria-live="off">0/5</b>
+            <span>EMP PULSE</span><i id="charge" aria-hidden="true"></i
+            ><b id="pulse-value" aria-live="off">0/5</b>
           </div>
         </div>
       </div>

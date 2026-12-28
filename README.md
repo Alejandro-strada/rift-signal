@@ -2,6 +2,8 @@
 
 [Play the currently published Kestrel Station release](https://alejandro-strada.github.io/rift-signal/) · The overhaul on this development branch is not yet published.
 
+**Relay Assault** is the short encounter. Open it from the main menu, clear the three guards, press E at Relay A and defend it for 16 seconds. The VX-24 and standard patrol are the only rifle and enemy class in this mode. **Start mission** keeps the full route. See [asset sources](ASSETS.md).
+
 A single-player browser FPS set in a canyon relay station. Clear each sector of hostile infantry, approach the amber relay marker, and activate the console. Defend the 16-second restorations against Scout and Heavy reinforcement waves, then reach extraction after both relays are restored. Recent enemy fire appears temporarily on the radar. Earn one virtual EMP pulse after five enemy defeats; activate it when ready. After four seconds without damage your health begins to recover.
 
 | Action | Desktop | Standard controller |

@@ -36,9 +36,11 @@ export type EventFX = {
   pos: Vec
   end?: Vec
   enemyId?: number
+  surface?: 'concrete' | 'metal'
   critical?: boolean
 }
 export type State = {
+  assault?: boolean
   player: Vec & {
     yaw: number
     pitch: number

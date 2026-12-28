@@ -26,6 +26,7 @@ const paths = [
     [0, -27],
   ],
 ]
+const assault = process.env.ASSAULT === '1'
 const engine = process.argv[2] || 'chromium'
 const env = { ...process.env }
 if (engine === 'firefox' && process.platform === 'darwin') {
@@ -34,8 +35,15 @@ if (engine === 'firefox' && process.platform === 'darwin') {
     recursive: true,
   })
 }
-const browser = await { chromium, firefox, webkit }[engine].launch({ env })
-const page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
+const browser = await { chromium, firefox, webkit }[engine].launch({
+  env,
+  channel: process.env.CHROME ? 'chrome' : undefined,
+})
+const page = await browser.newPage({
+  viewport: assault
+    ? { width: 1920, height: 1080 }
+    : { width: 1280, height: 720 },
+})
 const errors = []
 page.on('pageerror', (e) => errors.push(e.message))
 page.on('console', (m) => {
@@ -50,12 +58,27 @@ const capture = (label) =>
   })
 
 try {
-  const origin = 'http://localhost:5173'
+  const origin = process.env.URL || 'http://localhost:5173'
   await page.goto(origin + '/?pilot')
   assert.equal(new URL(page.url()).origin, origin)
-  await page.locator('#start').click()
+  if (assault) {
+    await page.click('#settings')
+    await page.locator('select').nth(1).selectOption('3')
+    await page.click('dialog button')
+  }
+  await page.locator(assault ? '#slice' : '#start').click()
   await page.waitForFunction(() => window.pilot?.state()?.status === 'playing')
   await capture('start')
+  if (assault)
+    await page.evaluate(() => {
+      window.samples = []
+      const tick = (t) => {
+        window.samples.push(t)
+        if (window.pilot.state().status === 'playing')
+          requestAnimationFrame(tick)
+      }
+      requestAnimationFrame(tick)
+    })
   for (const [stage, path] of paths.entries()) {
     const report = await page.evaluate(
       async ({ stage, path }) => {
@@ -131,7 +154,7 @@ try {
         const end = performance.now() + 95000
         let sawReinforcements = false,
           pulse = false
-        while (pilot.state().stage === i) {
+        while (pilot.state().stage === i && pilot.state().status !== 'won') {
           const s = pilot.state(),
             p = s.player
           if (s.status !== 'playing' || performance.now() > end) {
@@ -161,12 +184,22 @@ try {
         }
         const s = pilot.state()
         pilot.drive({}, s.player.yaw, s.player.pitch)
-        return { stage: s.stage, kills: s.kills, sawReinforcements, pulse }
+        return {
+          stage: s.stage,
+          kills: s.kills,
+          sawReinforcements,
+          pulse,
+          status: s.status,
+        }
       }, stage)
-      assert.equal(defense.stage, stage + 1)
+      assert.equal(defense.stage, assault ? 0 : stage + 1)
       assert.equal(defense.kills, [7, 15][stage])
       assert.ok(defense.sawReinforcements)
       console.log(engine, 'Relay restoration', defense)
+      if (assault) {
+        assert.equal(defense.status, 'won')
+        break
+      }
     } else
       await page.waitForFunction(
         () => window.pilot.state().status === 'won',
@@ -174,6 +207,25 @@ try {
         { timeout: 5000 },
       )
   }
+  if (assault)
+    console.log(
+      await page.evaluate(() => {
+        const canvas = document.querySelector('canvas')
+        const frames = window.samples
+        const intervals = frames
+          .slice(1)
+          .map((t, i) => t - frames[i])
+          .sort((a, b) => a - b)
+        const seconds = (frames.at(-1) - frames[0]) / 1000
+        return {
+          seconds,
+          buffer: [canvas.width, canvas.height],
+          fps: intervals.length / seconds,
+          p95: intervals[Math.floor(intervals.length * 0.95)],
+          over33: intervals.filter((t) => t > 33.4).length,
+        }
+      }),
+    )
   await capture('won')
   assert.deepEqual(errors, [])
   console.log(engine, 'Mission completed')

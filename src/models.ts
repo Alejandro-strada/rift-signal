@@ -1,12 +1,17 @@
 import {
   DataTexture,
-  Group,
+  WebGLRenderer,
+  EquirectangularReflectionMapping,
+  SRGBColorSpace,
   LinearFilter,
   LinearMipmapLinearFilter,
   Mesh,
   RepeatWrapping,
 } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
 
 /** Shared linear albedo and height detail. UVs span one tile per twelve centimetres. */
 function finishTile(woven: boolean) {
@@ -47,8 +52,34 @@ function finishTile(woven: boolean) {
   return tile
 }
 
-export async function models(): Promise<{ gun: Group }> {
-  const weapon = await new GLTFLoader().loadAsync('./models/pulse.glb')
+async function concrete(gl: WebGLRenderer) {
+  const loader = new KTX2Loader().detectSupport(gl)
+  try {
+    const [diffuse, normalMap, arm] = await Promise.all(
+      ['diff', 'nor_gl', 'arm'].map((key) =>
+        loader.loadAsync('./textures/' + key + '.ktx2'),
+      ),
+    )
+    for (const texture of [diffuse, normalMap, arm]) {
+      texture.wrapS = texture.wrapT = RepeatWrapping
+      texture.repeat.set(8, 15)
+    }
+    diffuse.colorSpace = SRGBColorSpace
+    return { diffuse, normalMap, arm }
+  } finally {
+    loader.dispose()
+  }
+}
+export async function models(gl: WebGLRenderer) {
+  const loader = new GLTFLoader()
+  const [weapon, station, patrol, environment, floor] = await Promise.all([
+    loader.loadAsync('./models/pulse.glb'),
+    loader.loadAsync('./models/station.glb'),
+    loader.loadAsync('./models/patrol.glb'),
+    new HDRLoader().loadAsync('./textures/sunset.hdr'),
+    concrete(gl),
+  ])
+  environment.mapping = EquirectangularReflectionMapping
   const paint = finishTile(false)
   const fabric = finishTile(true)
   weapon.scene.traverse((child) => {
@@ -59,5 +90,11 @@ export async function models(): Promise<{ gun: Group }> {
     material.map = material.bumpMap = woven ? fabric : paint
     material.bumpScale = woven ? 0.0004 : 0.00015
   })
-  return { gun: weapon.scene }
+  return {
+    gun: weapon.scene,
+    station: station.scene,
+    rig: patrol.scene,
+    environment,
+    floor,
+  }
 }

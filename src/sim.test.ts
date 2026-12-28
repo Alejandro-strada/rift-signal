@@ -430,3 +430,31 @@ test('helmet, vest and leg impacts respect the visible silhouette and low cover'
   expect(shoot(1.65, 0.4)).toBeUndefined()
   expect(shoot(2.1)).toBeUndefined()
 })
+
+test('Relay Assault keeps one class, survives retry and ends at the first relay', () => {
+  const s = retry(create(0, true))
+  expect(s.assault).toBe(true)
+  expect(s.enemies.every((e) => e.kind === 'standard')).toBe(true)
+  s.enemies = []
+  Object.assign(s.player, { x: -6, z: 11.5 })
+  advance(s, { use: true })
+  for (let wave = 0; wave < 2; wave++) {
+    expect(s.enemies.map((e) => e.kind)).toEqual(['standard', 'standard'])
+    s.enemies = []
+    advance(s, {}, 481)
+  }
+  expect(s.status).toBe('won')
+  expect(s.stage).toBe(0)
+})
+test('impact events distinguish concrete from metal cover', () => {
+  for (const [pitch, surface] of [
+    [-1, 'concrete'],
+    [0, 'metal'],
+  ] as const) {
+    const s = create(0)
+    s.enemies = []
+    s.player.pitch = pitch
+    advance(s, { fire: true })
+    expect(s.events.find((e) => e.kind === 'impact')?.surface).toBe(surface)
+  }
+})
