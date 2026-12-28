@@ -1,10 +1,10 @@
-Rift Signal / Relay Assault — enemy credits
+Rift Signal — operators and bots in all modes
 
 Military tactical suit (LowPolyGameReady) by DanlyVostok (1799danly)
 https://sketchfab.com/3d-models/military-tactical-suit-lowpolygameready-ef698ce36b1545a78ce592dd3db4c7ed
 Creative Commons Attribution 4.0 International
 https://creativecommons.org/licenses/by/4.0/
-Adapted from a merged WebP conversion. Headset repositioned, material brightness adjusted and five animations retargeted.
+Adapted from a merged WebP conversion. Headset repositioned, material brightness adjusted and five animations retargeted. Runtime additions include uniforms, headgear and stance poses.
 
 FREE [Military Soldier] RIGGED by BAMEN
 https://sketchfab.com/3d-models/free-military-soldier-rigged-e9c56308a67d4a3db62e914fafa4d198
@@ -41,7 +41,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-Relay Assault — first-person assets
+Rift Signal — weapons and first-person assets in all modes
 
 All four works below are licensed under Creative Commons Attribution 4.0 International.
 https://creativecommons.org/licenses/by/4.0/
@@ -60,7 +60,7 @@ https://sketchfab.com/3d-models/eotech-exps3-0-holographic-weapon-sight-lowpoly-
 
 Via Kwuang Tang's 3d-fps conversion (MIT notice above).
 https://github.com/cktang88/3d-fps/tree/a8ae6dc11cb0cd89e75b234fda37de2d0987c499/public/assets/models
-Adapted from compressed, re-rigged and re-posed models with baked shading and WebP maps. The holographic sight was extracted and mounted in place of the rear iron sight. Rift Signal adds a reticle and custom skeletal and weapon motion for the fictional VX-24.
+Adapted from compressed, re-rigged and re-posed models with baked shading and WebP maps. The holographic sight was extracted and mounted in place of the rear iron sight. Rift Signal adds a reticle and custom skeletal and weapon motion for the fictional VX-24, Kite-32 and Atlas-12, including custom optics and finishes.
 
 Meshoptimizer decoder by Arseny Kapoulkine, MIT. See licenses/meshoptimizer.txt.
 

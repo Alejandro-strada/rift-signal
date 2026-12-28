@@ -6,34 +6,42 @@
       name="viewport"
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
-    <title>Rift Signal — Kestrel Station</title>
+    <title>Rift Signal — Operations</title>
     <link rel="icon" href="./mark.svg" />
-    <link rel="preload" href="./key.webp" as="image" />
-    <script type="module" crossorigin src="./assets/index-XH6Jhk7D.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-Cf9c2g8p.css">
+
+    <script type="module" crossorigin src="./assets/index-J9IocYkO.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-D1mxm6ZY.css">
   </head>
   <body>
-    <canvas id="screen" aria-label="Kestrel Station"></canvas>
+    <canvas id="screen" aria-label="Rift Signal 3D view"></canvas>
     <main id="home">
-      <header>
-        <img src="./mark.svg" width="39" alt="" /> FRONTIER &nbsp;/&nbsp;
-        OPERATIONS
-      </header>
-      <article>
-        <div class="tag">MISSION &nbsp; 01 &nbsp; / &nbsp; KESTREL STATION</div>
-        <h1>RIFT<span>SIGNAL</span></h1>
-        <p>
-          Clear the patrols. Restore both relays.<br />Reach the extraction
-          zone.
-        </p>
-        <nav>
-          <button class="primary" id="start" disabled>Loading…</button
-          ><button id="slice" disabled>Relay Assault</button
-          ><button id="settings">Settings</button
-          ><button id="controls">Controls</button>
+      <div class="utility">
+        <div class="brand"><img src="./mark.svg" width="34" alt=""/>RIFT <b>SIGNAL</b></div>
+        <button id="controls">Controls</button><button id="settings">Settings</button>
+      </div>
+      <div class="armory">
+        <div class="eyebrow">01 &nbsp; / &nbsp; Field equipment</div>
+        <h1>Loadout</h1>
+        <div class="choice" role="group" aria-label="Character">
+          <button aria-label="Previous character" data-cycle="-1">‹</button>
+          <div aria-live="polite"><small>Operator</small><strong id="agent"></strong><span id="kit"></span></div>
+          <button aria-label="Next character" data-cycle="1">›</button>
+        </div>
+        <div class="choice" role="group" aria-label="Weapon">
+          <button aria-label="Previous weapon" data-cycle="-2">‹</button>
+          <div aria-live="polite"><small>Primary weapon</small><strong id="weapon"></strong><span id="spec"></span></div>
+          <button aria-label="Next weapon" data-cycle="2">›</button>
+        </div>
+      </div>
+      <div class="deployment">
+        <div class="eyebrow">02 &nbsp; / &nbsp; Choose a map to deploy <a href="./credits.txt" target="_blank" rel="noopener">Credits</a></div>
+        <nav aria-label="Select map and play">
+          <button id="arena" disabled><small>6v6 · Bots</small>Prism Exchange</button>
+          <button id="start" disabled><small>Start mission</small>Kestrel Station</button>
+          <button id="slice" disabled><small>Relay Assault</small>Kestrel Courtyard</button>
         </nav>
-      </article>
-      <footer><i></i> SINGLE PLAYER <b> // </b> FPS <a href="./credits.txt" target="_blank" rel="noopener" style="color:inherit">Credits</a></footer>
+      </div>
+      <div id="loading">Loading equipment…</div>
     </main>
     <section id="hud" hidden>
       <div id="shade"></div>
@@ -129,6 +137,7 @@
         ><button data-action="jump">↑</button
         ><button data-action="use">USE</button
         ><button data-action="reload">R</button
+        ><button data-action="prone">Z</button
         ><button data-action="crouch">↓</button
         ><button
           data-action="pulse"
