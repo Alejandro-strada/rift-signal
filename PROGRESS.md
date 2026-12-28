@@ -100,3 +100,10 @@ Final checks passed for 24 unit tests, production build, Chrome smoke, camera, s
 [Independent Round 1 approved](docs/phase5/round1.md). [QA report, screenshots and measurements](docs/phase5/README.md). The comparison uses rebuilt production revisions 6d128d8 and 0e0b785. At 1080p High both measured 60.0 FPS with p95 frame intervals of 16.8 and 16.7 ms respectively. All five presets passed the frame budget. Six restarts had stable resource counts. The samples do not establish sustained mobile performance.
 
 All 24 tests and the build passed. The runtime audit reported zero known vulnerabilities. Chromium, Firefox and WebKit each completed both relay defenses and extraction with 20 defeats. All five smoke configurations passed, as did the controller and fallback checks, seven touch layouts, camera and movement checks, and offline audio stress test. The initial spawn regression failed against a superseded daytime drone scene. After independent review, the new default infantry reference passed a fresh capture at 0.79 mean RGB difference with the same threshold of 10. Both older baselines remain available. Vite's bundle-size advisory and a Three.js rename warning remain. No publishing or push.
+Phase 3 remains open until the designated Cargo reference can be compared alongside Celerium and Plaza. No Phase 4 verdict or publication.
+
+## Phase 5 QA evidence
+
+The supplied [QA report](docs/phase5/README.md) compares production builds `6d128d8` and `0e0b785`; the [independent referee audit](docs/phase5/round1.md) approved its visual comparisons and mission route. The report records 24 passing tests, TypeScript and Vite checks, browser smoke coverage, and a scripted mission completed in Chromium, Firefox and WebKit. Supporting captures and profiler data are included in `docs/phase5/`.
+
+The short six-second performance samples were refresh-rate limited at about 60 FPS and do not establish sustained GPU capacity. Physical phones and controllers remain untested, and the audio check establishes signal integrity rather than listening quality. The report also notes the larger JavaScript bundle and Vite size advisory.
