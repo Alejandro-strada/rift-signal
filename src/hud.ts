@@ -152,7 +152,7 @@ function drawRadar(s: State) {
   const placed: { x: number; y: number }[] = []
   const markerOrder = [
     s.stage,
-    ...goals.map((_, i) => i).filter((i) => i !== s.stage),
+    ...goals.map((_, i) => i).filter((i) => !s.assault && i !== s.stage),
   ]
   markerOrder.forEach((i) => {
     const goal = goals[i]
@@ -312,9 +312,9 @@ export function hud(
 
   html(
     'objective-info',
-    '<small>SECTOR 0' +
-      (s.stage + 1) +
-      ' / 03</small><strong>' +
+    (s.assault
+      ? '<small>RELAY ASSAULT / 01</small><strong>'
+      : '<small>SECTOR 0' + (s.stage + 1) + ' / 03</small><strong>') +
       target +
       '</strong><span class="objective-detail">' +
       (n
@@ -347,9 +347,11 @@ export function hud(
       : !n && !s.relayActive && dist <= 2.7
         ? (document.body.classList.contains('touch') ? 'USE' : '[ E ]') +
           (s.stage === 2 ? ' EXTRACT' : ' ACTIVATE RELAY')
-        : checkpoint > 0
-          ? 'CHECKPOINT SAVED'
-          : '',
+        : s.assault && p.z < 6.85
+          ? 'SECTOR LIMIT'
+          : checkpoint > 0
+            ? 'CHECKPOINT SAVED'
+            : '',
   )
   html(
     'compass',

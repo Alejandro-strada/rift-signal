@@ -70,7 +70,8 @@ def barrel(mat, y, diameter, depth, x=0, z=0, sides=16, bevel=1):
     piece(mat,x,y,z,diameter,diameter,depth,bevel,(90,0,0),sides)
 
 
-def save(name):
+parts = []
+def save(name, part=False):
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(verts, [], faces)
     mesh.update()
@@ -92,9 +93,13 @@ def save(name):
     mesh.polygons.foreach_set('material_index', slots)
     obj.select_set(True)
     bpy.context.view_layer.objects.active = obj
-    bpy.ops.export_scene.gltf(filepath=str(out / (name+'.glb')), use_selection=True,
-                              export_texcoords=True, export_tangents=False)
-    obj.select_set(False)
+    parts.append(obj)
+    if not part:
+        bpy.ops.export_scene.gltf(filepath=str(out / (name+'.glb')), use_selection=True,
+                                  export_texcoords=True, export_tangents=False)
+        for item in parts:
+            item.select_set(False)
+        parts.clear()
     print(name, len(verts), len(faces), flush=True)
     verts.clear()
     faces.clear()
@@ -131,8 +136,10 @@ loft(shell, [(0,79,7,58,42),(0,115,10,67,47),(0,164,12,64,46),
 piece(iron,0,414,1,90,208,96,12)
 piece(black,0,423,-38,84,220,59,9)
 piece(black,0,405,-113,58,78,158,12,(-16,0,0))
+save('Receiver', True)
 piece(iron,0,543,-103,67,86,164,8,(11,0,0))
 piece(orange,0,538,-74,70,90,20,4,(11,0,0))
+save('Magazine', True)
 for s in (-1,1):
     piece(shell,s*44,412,5,17,197,66,7)
     piece(black,s*52,412,18,4,140,17,1)
@@ -223,6 +230,7 @@ for row, glyphs in enumerate(('101010101110101','101010100010101','1010010011101
             piece(black,(col-7)*3.6,265-row*6,52.6,3.6,6,1)
 
 
+save('Shroud', True)
 # Gloved support hand, articulated knuckle guards and flight sleeve
 # The forearm converges on the wrist below the handguard. The palm
 # rotates upward from the cuff while the fingers curl under the shroud.
@@ -262,6 +270,7 @@ loft(leather,[(-90,532,-50,20,24),(-95,557,-14,29,37),
 loft(binding,[(-79,600,24,26,27),(-75,607,27,26,27),(-71,614,29,24,25)])
 loft(glove,[(-64,625,34,23,22),(-53,653,37,21,20),(-47,669,37,18,16),
             (-45,679,35,12,12),(-43,685,32,5,6)])
+save('Support', True)
 # The shooting hand wraps the vertical grip behind the magazine.
 loft(glove, [(47,245,-193,58,64),(39,297,-154,71,67),(19,340,-127,76,65),
              (4,380,-113,67,59),(0,412,-105,59,55),(4,441,-103,48,37)])

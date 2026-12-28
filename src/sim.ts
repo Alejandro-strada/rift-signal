@@ -196,7 +196,7 @@ function reinforcement(s: Game, index: number) {
         z,
         100 + s.stage * 10 + index * 2 + i,
         s.difficulty,
-        kinds[(index + i) % 2],
+        s.assault ? 'standard' : kinds[(index + i) % 2],
         2.4 + i * 0.48,
       ),
     ),
@@ -210,6 +210,7 @@ function start(difficulty: number, stage: number, checkpointCharge = 0) {
     difficulty,
     stage,
     time: 0,
+    assault: false,
     kills: checkpointKills(stage),
     relayActive: false,
     relayTime: 0,
@@ -250,12 +251,13 @@ function start(difficulty: number, stage: number, checkpointCharge = 0) {
   }
 }
 type Game = ReturnType<typeof start>
-export function create(difficulty: number): State {
-  return start(difficulty, 0)
+export function create(difficulty: number, assault = false): State {
+  return { ...start(difficulty, 0), assault }
 }
 export function retry(state: State): State {
   const game = state as Game
   const next = start(game.difficulty, state.stage, game.checkpointCharge)
+  next.assault = game.assault
   next.time = state.time
   return next
 }
@@ -426,12 +428,18 @@ function rifle(s: Game, input: Input, dt: number) {
       s.enemies.splice(s.enemies.indexOf(hit), 1)
       emit(s, 'kill', contact, critical, hit.id)
     } else emit(s, 'hit', contact, critical, hit.id)
-  } else if (reach < 80)
-    emit(s, 'impact', {
+  } else if (reach < 80) {
+    const pos = {
       x: p.x + x * reach,
       y: p.y + y * reach,
       z: p.z + z * reach,
+    }
+    s.events.push({
+      kind: 'impact',
+      pos,
+      surface: pos.y < 0.001 ? 'concrete' : 'metal',
     })
+  }
 }
 
 function attack(s: Game, d: Bot, dt: number) {
@@ -525,6 +533,10 @@ function objective(s: Game, input: Input, dt: number) {
     s.defenseIndex = 0
     s.checkpointCharge = s.streakCharge
     emit(s, 'use', s.player)
+    if (s.assault) {
+      s.status = 'won'
+      return
+    }
     s.enemies = wave(++s.stage, s.difficulty)
     s.player.hp = 100
     s.player.ammo = 24
@@ -555,10 +567,12 @@ export function step(state: State, input: Input, dt: number) {
   if (s.status !== 'playing') return
   s.time += dt
   locomotion(s, input, dt)
+  if (s.assault) s.player.z = Math.max(6.4, s.player.z)
   rifle(s, input, dt)
   pulse(s, input, dt)
   for (const d of s.enemies) {
     attack(s, d, dt)
+    if (s.assault) d.z = Math.max(6.4, d.z)
     if (s.player.hp === 0) {
       s.status = 'dead'
       return

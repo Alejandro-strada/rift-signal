@@ -1,3 +1,4 @@
+import { finish } from './finish'
 import { infantry } from './infantry'
 import * as T from 'three'
 import { models } from './models'
@@ -57,59 +58,17 @@ function lightHalo(map: T.Texture, color: number, opacity: number) {
   )
 }
 function terminals(scene: T.Scene, map: T.Texture) {
-  const metal = new T.MeshStandardMaterial({
-    color: 0x232d32,
-    metalness: 0.62,
-    roughness: 0.33,
-  })
-  const enamel = new T.MeshStandardMaterial({ color: 0xf15a13 })
   return goals.map(({ x, z }, i) => {
     const mat = glow(0xffba36)
-    function part(geo: T.BufferGeometry, m: T.Material, y: number) {
-      const mesh = new T.Mesh(geo, m)
-      mesh.position.set(x, y, z)
-      scene.add(mesh)
-      mesh.castShadow = true
-      mesh.receiveShadow = true
-      return mesh
-    }
     const ring = mat.clone()
     ring.transparent = true
     ring.opacity = i === 2 ? 1 : 0.48
     ring.depthWrite = false
-    part(new T.RingGeometry(2.505, 2.55, 64), ring, 0.022).rotation.x =
-      -Math.PI / 2
-    if (i === 2) {
-      part(new T.RingGeometry(1.3, 1.34, 64), mat, 0.024).rotation.x =
-        -Math.PI / 2
-      for (let n = 0; n < 8; n++) {
-        const post = part(
-          new T.CylinderGeometry(0.09, 0.12, 0.28, 8),
-          metal,
-          0.14,
-        )
-        post.position.x += Math.sin((n * Math.PI) / 4) * 2.5
-        post.position.z += Math.cos((n * Math.PI) / 4) * 2.5
-        part(
-          new T.CylinderGeometry(0.08, 0.08, 0.07, 8),
-          mat,
-          0.31,
-        ).position.set(post.position.x, 0.31, post.position.z)
-      }
-    } else {
-      for (const [r, h, y, m] of [
-        [0.65, 0.16, 0.08, metal],
-        [0.42, 1.5, 0.85, enamel],
-        [0.49, 0.44, 1.35, metal],
-        [0.495, 0.057, 1.35, mat],
-        [0.5, 0.1, 1.65, metal],
-        [0.29, 0.046, 1.74, mat],
-      ] as const)
-        part(new T.CylinderGeometry(r, r, h, 8), m, y)
-      for (const sign of [-1, 1])
-        part(new T.BoxGeometry(0.12, 1.65, 0.32), metal, 0.89).position.x +=
-          sign * 0.45
-    }
+    scene.traverse((mesh) => {
+      if (!(mesh instanceof T.Mesh)) return
+      if (mesh.material.name === 'Zone' + i) mesh.material = ring
+      if (mesh.material.name === 'Beacon' + i) mesh.material = mat
+    })
     const halo = lightHalo(map, 0xffba36, 0.55)
     halo.position.set(x, i === 2 ? 0.22 : 1.45, z)
     halo.scale.setScalar(i === 2 ? 1.8 : 1.15)
@@ -124,18 +83,25 @@ export async function view(canvas: HTMLCanvasElement) {
     powerPreference: 'high-performance',
   })
   gl.autoClear = false
+  const grade = finish(gl)
   gl.toneMapping = T.ACESFilmicToneMapping
   gl.shadowMap.type = T.PCFShadowMap
   const scene = new T.Scene(),
     hands = new T.Scene(),
     cam = new T.PerspectiveCamera(70, 1, 0.06, 180),
     fp = new T.PerspectiveCamera(70, 1, 0.01, 5)
-  const load = models()
+  const load = models(gl)
   const glowTexture = glowMap()
   const smokeTexture = glowMap(true)
-  const update = world(scene, blocks),
+  const assets = await load
+  const { gun, rig, environment } = assets
+  hands.environment = environment
+  hands.environmentIntensity = 0.32
+  const support = gun.getObjectByName('Support')!
+  const magazine = gun.getObjectByName('Magazine')!
+  const update = world(scene, blocks, assets),
     relays = terminals(scene, glowTexture)
-  const { gun } = await load
+
   const motion = viewMotion()
   // Original fictional optical frame already exists in pulse.glb. The red dot is
   // drawn inside its unobstructed center and never changes the simulation ray.
@@ -154,7 +120,7 @@ export async function view(canvas: HTMLCanvasElement) {
   reticle.add(opticHalo)
   reticle.visible = false
   gun.add(reticle)
-  const soldiers = infantry(scene, glowTexture)
+  const soldiers = infantry(scene, glowTexture, rig)
   const pulseRingMaterial = new T.MeshBasicMaterial({
     color: 0x70fff0,
     transparent: true,
@@ -200,12 +166,26 @@ export async function view(canvas: HTMLCanvasElement) {
   hands.add(gun, sun, new T.HemisphereLight(0xb9e6ff, 0x756557, 1.05))
   const sparks = new T.InstancedMesh(
     new T.BoxGeometry(0.036, 0.036, 0.115),
-    glow(0xffc260),
+    glow(0xffffff),
     180,
   )
   sparks.frustumCulled = false
   scene.add(sparks)
+  const brass = new T.MeshStandardMaterial({
+    color: 0xebae58,
+    roughness: 0.31,
+    metalness: 0.74,
+  })
+  const shell = new T.CylinderGeometry(0.007, 0.008, 0.038, 10)
+  const cases = Array.from({ length: 8 }, () => {
+    const mesh = new T.Mesh(shell, brass)
+    mesh.visible = false
+    hands.add(mesh)
+    return { mesh, velocity: new V(), age: 1 }
+  })
+  let caseIndex = 0
   const pool = Array.from({ length: 180 }, () => ({
+    color: new T.Color(),
     v: new V(),
     p: new V(),
     life: 0,
@@ -320,6 +300,22 @@ export async function view(canvas: HTMLCanvasElement) {
     if (e.kind === 'fire') {
       if (pending) finishTrace(fallback)
       motion.fire()
+      const casing = cases[caseIndex++ % cases.length]
+      casing.age = 0
+      casing.mesh.rotation.set(0, 0, 1.6)
+      casing.mesh.position.set(0.25, -0.17, -0.43)
+      gun.localToWorld(casing.mesh.position)
+      casing.velocity.set(
+        1.45 + Math.random() * 0.45,
+        1.1 + Math.random() * 0.4,
+        0.12,
+      )
+      const gas = smoke[smokeIndex++ % smoke.length]
+      gas.muzzle = true
+      gas.age = 0
+      gas.lifetime = 0.28
+      gas.sprite.position.copy(e.pos)
+      gas.drift.set(0.07, 0.38, 0)
       shotEye.copy(e.pos)
       shotEuler.set(p.pitch, p.yaw, 0, 'YXZ')
       shotRotation.setFromEuler(shotEuler)
@@ -333,6 +329,7 @@ export async function view(canvas: HTMLCanvasElement) {
       shotOrigin.x *= perspective
       shotOrigin.y *= perspective
       shotOrigin.applyQuaternion(shotRotation).add(shotEye)
+      gas.sprite.position.copy(shotOrigin).addScaledVector(shotHeading, 0.55)
       fallback.copy(shotEye).addScaledVector(shotHeading, 14)
       pending = true
       if (e.end) finishTrace(e.end)
@@ -340,6 +337,14 @@ export async function view(canvas: HTMLCanvasElement) {
     if (e.kind === 'hit' || e.kind === 'kill' || e.kind === 'impact')
       finishTrace(e.pos)
     soldiers.event(e)
+    if (e.surface === 'concrete') {
+      const dust = smoke[smokeIndex++ % smoke.length]
+      dust.age = 0
+      dust.muzzle = false
+      dust.lifetime = 0.53
+      dust.sprite.position.copy(e.pos)
+      dust.drift.set(0.12, 0.78, -0.04)
+    }
     if (e.kind === 'kill') {
       for (let i = 0; i < 2; i++) {
         const puff = smoke[smokeIndex++ % smoke.length]
@@ -390,8 +395,19 @@ export async function view(canvas: HTMLCanvasElement) {
       const boom = e.kind === 'kill'
       for (let i = 0; i < (boom ? 5 : 3) * (q + 1); i++) {
         const s = pool[next++ % pool.length]
+        s.color.setHex(
+          e.surface === 'concrete'
+            ? 0xb7aaa0
+            : e.surface === 'metal'
+              ? 0xffdb8a
+              : 0xffaa53,
+        )
         s.p.copy(e.pos)
         s.v.randomDirection().multiplyScalar(Math.random() * 7 + 2)
+        if (e.surface === 'concrete') {
+          s.v.multiplyScalar(0.55)
+          s.v.y = Math.abs(s.v.y)
+        }
         s.life = (boom ? 0.55 : 0.18) * Math.random() + 0.07
       }
     }
@@ -469,9 +485,23 @@ export async function view(canvas: HTMLCanvasElement) {
         dummy.scale.setScalar(Math.min(1, a.life * 9))
         dummy.lookAt(a.p.x + a.v.x, a.p.y + a.v.y, a.p.z + a.v.z)
         dummy.updateMatrix()
+        sparks.setColorAt(sparks.count, a.color)
         sparks.setMatrixAt(sparks.count++, dummy.matrix)
       }
-    if (sparks.count) sparks.instanceMatrix.needsUpdate = true
+    if (sparks.count) {
+      sparks.instanceMatrix.needsUpdate = true
+      sparks.instanceColor!.needsUpdate = true
+    }
+    for (const casing of cases) {
+      casing.age += dt
+      const { mesh, velocity } = casing
+      mesh.visible = !reduced && casing.age < 0.42
+      if (!mesh.visible) continue
+      velocity.y -= 9.81 * dt
+      mesh.position.addScaledVector(velocity, dt)
+      mesh.rotation.x += dt * 19
+      mesh.rotation.z += dt * 11
+    }
     if (pending) finishTrace(fallback)
     for (const trace of traces) {
       trace.node.visible = trace.active
@@ -552,6 +582,16 @@ export async function view(canvas: HTMLCanvasElement) {
       0.117 * hip - 0.16 * reload - m.swayX - 0.13 * m.sprint,
       -0.27 * reload + 0.15 * m.sprint + 0.21 * m.dive,
     )
+    const phase = 1 - p.reload / 1.35
+    const grasp = Math.min(1, phase * 4, (1 - phase) * 5)
+    const pull = Math.sin(
+      Math.PI * Math.max(0, Math.min(1, (phase - 0.25) / 0.55)),
+    )
+    magazine.position.set(-0.045 * pull, -0.24 * pull, 0.045 * pull)
+    support.position.copy(magazine.position)
+    support.position.y -= 0.116 * grasp
+    support.position.z += 0.079 * grasp
+    support.position.x += 0.036 * grasp
     reticle.visible = m.ads > 0.72
     const sightFade = Math.min(1, Math.max(0, (m.ads - 0.72) / 0.28))
     dot.opacity = sightFade
@@ -565,6 +605,7 @@ export async function view(canvas: HTMLCanvasElement) {
     gl.render(scene, cam)
     gl.clearDepth()
     gl.render(hands, fp)
+    if (q >= 2 && !reduced) grade()
     return cam
   }
   return {
@@ -594,6 +635,10 @@ export async function view(canvas: HTMLCanvasElement) {
       : {}),
     reset() {
       soldiers.reset()
+      cases.forEach((c) => {
+        c.age = 1
+        c.mesh.visible = false
+      })
       beam = 0
       motion.reset()
       pulseAge = Infinity

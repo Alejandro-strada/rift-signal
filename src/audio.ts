@@ -345,6 +345,8 @@ export function scheduleEffect(
       burst(270, 0.28, 0.78)
       tone(203 * pitch, 46, 0.22, 0.56)
       tone(1810 * pitch, 300, 0.078, 0.16, 0.006, 'triangle')
+      tone(4150 * pitch, 3200, 0.054, 0.033, 0.32, 'triangle')
+      tone(3700 * pitch, 2900, 0.041, 0.019, 0.42, 'triangle')
       burst(4700, 0.045, 0.18, 0.045, 1.6)
       break
     case 'enemy':
@@ -385,6 +387,12 @@ export function scheduleEffect(
       tone(240, 730, 0.35, 0.066, 0.88)
       break
     case 'impact':
+      if (e.surface === 'concrete') {
+        burst(680, 0.16, 0.29)
+        burst(2800, 0.08, 0.12, 0.038)
+        break
+      }
+      tone(3260 * pitch, 2260, 0.17, 0.046, 0.012, 'sine')
       burst(3600, 0.114, 0.32, 0, 1.5)
       tone(1230 * pitch, 400, 0.062, 0.07, 0.005, 'triangle')
       break

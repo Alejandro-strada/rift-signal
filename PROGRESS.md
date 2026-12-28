@@ -100,6 +100,23 @@ Final checks passed for 24 unit tests, production build, Chrome smoke, camera, s
 [Independent Round 1 approved](docs/phase5/round1.md). [QA report, screenshots and measurements](docs/phase5/README.md). The comparison uses rebuilt production revisions 6d128d8 and 0e0b785. At 1080p High both measured 60.0 FPS with p95 frame intervals of 16.8 and 16.7 ms respectively. All five presets passed the frame budget. Six restarts had stable resource counts. The samples do not establish sustained mobile performance.
 
 All 24 tests and the build passed. The runtime audit reported zero known vulnerabilities. Chromium, Firefox and WebKit each completed both relay defenses and extraction with 20 defeats. All five smoke configurations passed, as did the controller and fallback checks, seven touch layouts, camera and movement checks, and offline audio stress test. The initial spawn regression failed against a superseded daytime drone scene. After independent review, the new default infantry reference passed a fresh capture at 0.79 mean RGB difference with the same threshold of 10. Both older baselines remain available. Vite's bundle-size advisory and a Three.js rename warning remain. No publishing or push.
+
+## Relay Assault — first courtyard vertical slice
+
+Select Relay Assault to clear three guards and hold Relay A against four standard infantry. Start mission retains the full campaign. The slice uses the VX-24, a separate support arm and magazine, and one infantry class. The eight-joint patrol uses a skinned glTF rig with runtime leg IK, shoulder aim, firing recoil, stagger and collapse. Offline station meshes include the apron, cargo, buildings, relays, dishes and cliffs. [Asset register and rebuilding](ASSETS.md).
+
+Lighting combines an HDR probe, PCF shadows, contact shading, packed concrete AO, fog and ACES. High and Ultra add a quarter-resolution bloom buffer and color grading when reduced motion is off. The concrete uses three mipmapped KTX2 textures. The impact event distinguishes ground dust and grit from metal sparks and ringing. Pooled brass, shot smoke and layered synthesized sounds complement the existing weapon effects.
+
+### Evidence
+
+- All 26 tests passed, including the 24 existing tests. Production build passed with Vite's main chunk advisory (about 800 kB before gzip).
+- Chrome on Apple M4 Pro, High, 1920×1080 drawing buffer. The final browser run cleared the courtyard, reached the console, activated the relay, fired an EMP and won with seven defeats. Over 21.25 seconds after the opening capture, requestAnimationFrame averaged 60.00 FPS, p95 16.7 ms and no intervals above 33.4 ms. No browser errors were reported. Repeat against Vite with `CHROME=1 ASSAULT=1 URL=http://127.0.0.1:5191 node tools/mission.mjs`, substituting the active development origin. Local captures are under ignored `test-results/assault/`.
+- Earlier six-second production samples with `ASSAULT=1 node tools/profile.mjs` measured about 60 FPS across all presets on this machine. Low and Medium used 1305×734 and 1632×918 internal buffers for a 1080p viewport. High and Ultra were native 1080p.
+- Chrome and WebKit touch production smoke passed. The original visual regression initially measured 10.81 at spawn. Reducing indirect light, blue shadow tint and floor brightness brought the score to 5.21 at spawn and 2.91 at home, below the unchanged limit of 10. The references were preserved. A separate live reload capture showed the support hand and magazine moving.
+
+### Limits
+
+The scene remains stylized at close range. Original rigid-weight armor and shared shoulder motion limit natural deformation. The arms use articulated object transforms. The runtime still generates small effects, sky, surface wear and markings. Only the concrete set is KTX2. AO is texture and contact based. The HDRI lights the scene while the original painted sky stays visible. Impact classification assumes all upright cover is metal. Audio has no independent listening or loudness certification. Sustained performance on a mid-range laptop, physical phones and the entire campaign after these changes remain unverified. No publication or large source images added.
 Phase 3 remains open until the designated Cargo reference can be compared alongside Celerium and Plaza. No Phase 4 verdict or publication.
 
 ## Phase 5 QA evidence

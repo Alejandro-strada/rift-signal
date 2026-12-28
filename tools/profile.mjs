@@ -10,7 +10,7 @@ try {
     await page.locator('select').first().selectOption('0')
     await page.locator('select').nth(1).selectOption(String(preset))
     await page.click('dialog button')
-    await page.click('#start')
+    await page.click(process.env.ASSAULT ? '#slice' : '#start')
     await page.waitForTimeout(1500)
     const result = await page.evaluate(async () => {
       const c = document.querySelector('canvas'),
