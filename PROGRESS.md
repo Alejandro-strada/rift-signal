@@ -49,16 +49,57 @@ All mission waves now use human patrols, scouts and heavy infantry. Original pro
 
 All 24 tests and production build passed with a chunk size warning. Chrome gameplay, controller and compatibility checks passed. Seven simulated touch sizes from 320 × 568 to 1024 × 768 had no detected control and panel overlap. The referee measured 60.00 FPS, p95 16.7 ms, zero errors, 4.01 seconds to regeneration, two EMP stuns and stable resource counts across four restarts. This short sample covered the first relay. Actual touch hardware remains unverified.
 
-## Pending review criteria
+## Review references
 
-Phase 3 requires Celerium, Cargo and Plaza together. Hold its referee audit until Cargo is supplied. Phase 4 now compares only against the user's human-enemy art, replacing the Quadrotor reference. Inspect silhouette, bright optical eye light, warm orange muzzle flash lighting nearby smoke and crisp tracers. Await the designated enemy art and authorization before the Phase 4 review.
+The user supplied Cargo alongside the existing Celerium and Plaza references. Phase 4 now compares only against the user's human-enemy art, replacing the Quadrotor reference. Inspect silhouette, bright optical eye light, warm orange muzzle flash lighting nearby smoke and crisp tracers. The [infantry baseline](docs/phase3-audit/soldier-baseline.md) pairs gameplay with the supplied Mercs and SDC heavy references. Neither still shows live fire. The combat effects remain separate gameplay checks for the Phase 4 review.
 
-## Phase 3 — Playable lighting preview, referee pending
+## Phase 3 — Playable lighting preview
 
 The station has a dusk sky, cool fill, distance haze, worn concrete slabs, drainage slots, hazard paint, revised metal and glass response, cyan edges and amber lane lighting. Covered relay bays use static light spill and one active objective light. Hostile shots use a pooled point light and local halo with smoke tint and a short tracer. Reduced motion suppresses flash lighting. No collision or mission layout changes.
 
 Technical evidence only, with no visual acceptance claim. Playwright MCP captured [patrol](docs/phase3-preview/patrol.png), [approach](docs/phase3-preview/approach.png), [aim](docs/phase3-preview/aim.png) and [incoming fire](docs/phase3-preview/fire.png). Chromium completed both defenses and [extraction](docs/phase3-preview/extraction.png) with 20 defeats in 63.76 simulated seconds. See [Relay B](docs/phase3-preview/relay-b.png). All 24 unit tests, production build and Chrome smoke passed. Vite warned about a 701 kB main chunk. Six restarts held 74 geometries, 27 textures, 72 materials and 30 programs. Local six-second Chrome samples at 1920 × 1080 on Apple M4 Pro measured 60.1 FPS for High and Auto with 16.7 and 16.8 ms p95 respectively. Other devices and longer runs remain unverified.
 
+## Phase 3 — Side-by-side review
+
+[Round 1 rejected](docs/phase3-audit/round1.md). The referee flagged the container hardware and wear against Cargo and the unsupported canopy and ungrounded terminal against Celerium. Round 1 measured 60.00 FPS, 16.8 ms p95 and zero browser errors.
+
+In src/world.ts the second pass adds weathered freight enamel, locking bars, latches, hazard plates, roof bracing, terminal controls, contact shadows and a separate floor roughness map. In src/view.ts the perimeter ring is narrower and translucent at the relays. The extraction ring retains full opacity. Gameplay rules and collision bounds are unchanged.
+
+[Round 2 approved](docs/phase3-audit/round2.md). The referee compared [container hardware](docs/phase3-audit/container_round2.png) against Cargo, [bay lighting](docs/phase3-audit/bay_round2.png) against Celerium and [reflections](docs/phase3-audit/reflection_round2.png) against Plaza. Repeating hardware, simpler clouds and angular sparks remain minor differences. At 1440 × 810 the combat sample measured 60.00 FPS, p95 16.8 ms and zero browser errors. Four restarts held 74 geometries, 30 textures, 77 materials and 31 programs. This is a short desktop sample.
+
+All 24 tests, the production build, Chrome smoke and camera, sprint, dive and hit feedback checks passed. Vite warns about the 703.60 kB main chunk. No Phase 4 verdict or publication.
+
+Chromium completed both relay defenses with reinforcements and EMP activation, then [extracted](docs/phase3-audit/extraction.png) with 20 defeats at 64.37 seconds of simulation time and zero browser errors.
+
+## Updated reference assignments
+
+The Phase 3 Round 2 verdict covers the previously supplied Cargo slide (61e0aa20). The requested replacement, Cargo_loadscreen_BOII, supersedes it for future comparisons. The standalone file was unavailable at this update. Hold the revised comparison until supplied or identified. Check gantry hazard stripes, container weathering, background fog and the contrast between the red buoy and dark surroundings alongside the existing Celerium and Plaza checks.
+
+For Phase 4, compare standard and flanking infantry with Eric Chiang's Mercs concept (b7ed9b80) for silhouette, vest layering, weapon scale and matte fabric versus camouflage. Compare armored units with the SDC soldier (5eb7193b) for pauldrons, visored helmet, chest rig readability and a small cyan status accent. Retain the separate live checks for optical light, muzzle flash, illuminated smoke and tracers.
+
+## Phase 3 — Replacement Cargo audit
+
+[Round 3 approved](docs/phase3-audit/round3.md). The new attachment (89d41681) supersedes the earlier slide. The referee compared its inner artwork with fresh Playwright MCP captures alongside Celerium and Plaza. The [container](docs/phase3-audit/container_round3.png) has darker red-orange accents than the buoy in the new Cargo reference. The sample measured 60.00 FPS, p95 16.7 ms and zero browser errors. Resource counts stayed constant across four restarts. All 24 tests and production build passed with the existing chunk-size warning. Phase 4 is authorized.
+
+## Phase 4 — Human infantry and combat effects
+
+[Round 1 rejected](docs/phase4-audit/round1.md). The referee compared the standard and scout against Mercs and the heavy against SDC. Blockers included similar silhouettes, simplified joints and equipment, and a poorly defined rifle grip. The combat sample ran at 60 FPS with 16.8 ms p95 and no browser errors.
+
+The second pass in src/infantry.ts uses a separate shoulder pivot for the two-handed low-ready pose, two-bone legs with planted boot soles, smaller layered armor, asymmetrical kit, radio equipment, fabric grain, camouflage trousers and an illuminated optical lens. The heavy has a visored helmet and a cyan chest indicator. In src/view.ts hostile and player tracers use separate bounded pools. Local muzzle light tints drifting smoke. Reduced motion suppresses the light and smoke and dims tracers. Neither reference portrait depicts live fire, so combat effects are assessed against the written brief. The existing defense waves, EMP, audio and combat rules are unchanged.
+
+[Round 2 rejected](docs/phase4-audit/round2.md). The referee flagged the lowered rifle in [heavy_round2.png](docs/phase4-audit/heavy_round2.png) versus SDC and [scout_round2.png](docs/phase4-audit/scout_round2.png) versus Mercs. The combat sample measured 60 FPS and 16.8 ms p95 with no errors. A separate Chrome mission reached extraction after both defenses with 20 defeats in 60.9 simulated seconds.
+
+The third pass separates the stock, receiver, raised sight, rail and vented fore-end. The support hand has a shaped palm, individual fingertips and a thumb. The visor and rig have brighter edges. Smoke opacity increased after the flash.
+
+[Round 3 approved](docs/phase4-audit/round3.md). [Scout](docs/phase4-audit/scout_round3.png) versus Mercs and [heavy](docs/phase4-audit/heavy_round3.png) versus SDC show the revised lowered grip and raised optic. [Extreme close range](docs/phase4-audit/grip_round3.png) versus Mercs still exposes simpler sleeves and pouches. [Incoming fire](docs/phase4-audit/tracer_round3.png) and [residual smoke](docs/phase4-audit/lowready_round3.png) document the written VFX criteria. The referee measured 60 FPS and 16.8 ms p95 with zero browser errors. Four restarts held 78 geometries, 32 textures, 93 materials and 31 programs. This short sample does not establish long-term performance.
+
+Final checks passed for 24 unit tests, production build, Chrome smoke, camera, sprint, dive, hit, critical and kill feedback. Chrome completed both defenses with reinforcements and EMP, then [extracted](docs/phase4-audit/extraction.png) after 20 defeats at 61.83 simulated seconds. Vite warned about the 712.43 kB main chunk. No Phase 5 review or publication.
+
+## Phase 5 — Full mission and matched production builds
+
+[Independent Round 1 approved](docs/phase5/round1.md). [QA report, screenshots and measurements](docs/phase5/README.md). The comparison uses rebuilt production revisions 6d128d8 and 0e0b785. At 1080p High both measured 60.0 FPS with p95 frame intervals of 16.8 and 16.7 ms respectively. All five presets passed the frame budget. Six restarts had stable resource counts. The samples do not establish sustained mobile performance.
+
+All 24 tests and the build passed. The runtime audit reported zero known vulnerabilities. Chromium, Firefox and WebKit each completed both relay defenses and extraction with 20 defeats. All five smoke configurations passed, as did the controller and fallback checks, seven touch layouts, camera and movement checks, and offline audio stress test. The initial spawn regression failed against a superseded daytime drone scene. After independent review, the new default infantry reference passed a fresh capture at 0.79 mean RGB difference with the same threshold of 10. Both older baselines remain available. Vite's bundle-size advisory and a Three.js rename warning remain. No publishing or push.
 Phase 3 remains open until the designated Cargo reference can be compared alongside Celerium and Plaza. No Phase 4 verdict or publication.
 
 ## Phase 5 QA evidence

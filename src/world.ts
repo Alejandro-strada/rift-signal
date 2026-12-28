@@ -290,6 +290,27 @@ function ground(
     pool(x, z, 4.3, 3.7, '#98b9c7')
     for (const sign of [-1, 1]) pool(x + sign * 2.25, z, 0.82, 3.1, '#db924b')
   }
+  // Darken both indirect spill and diffuse light around the relay foot.
+  for (const { x, z } of goals.slice(0, 2)) {
+    for (const surface of [ctx, spill]) {
+      const contact = surface.createRadialGradient(x, z, 0.48, x, z, 1.45)
+      contact.addColorStop(0, 'rgba(3,8,12,.98)')
+      contact.addColorStop(0.32, 'rgba(3,8,12,.62)')
+      contact.addColorStop(1, 'rgba(3,8,12,0)')
+      surface.fillStyle = contact
+      surface.fillRect(x - 1.5, z - 1.5, 3, 3)
+    }
+  }
+  // Expand the floor's roughness range independently of wall materials.
+  const rough = canvas(512)
+  rough.drawImage(aoMap.image, 0, 0)
+  const pixels = rough.getImageData(0, 0, 512, 512)
+  for (let k = 1; k < pixels.data.length; k += 4)
+    pixels.data[k] = 181 + (pixels.data[k] - 216) * 3.8
+  rough.putImageData(pixels, 0, 0)
+  const roughnessMap = aoMap.clone()
+  roughnessMap.source = new T.Source(rough.canvas)
+  roughnessMap.needsUpdate = true
   const sand = new T.Mesh(
     new T.PlaneGeometry(32, 60),
     new T.MeshStandardMaterial({
@@ -301,8 +322,8 @@ function ground(
       metalness: 0.19,
       normalMap,
       aoMap,
-      roughnessMap: aoMap,
-      normalScale: new T.Vector2(0.55, 0.55),
+      roughnessMap,
+      normalScale: new T.Vector2(0.84, 0.84),
     }),
   )
   sand.rotation.x = -PI / 2
@@ -400,6 +421,34 @@ export function world(scene: T.Scene, blocks: Block[]) {
     metalness: 0.21,
     normalScale: new T.Vector2(0.32, 0.32),
   })
+  // Freight enamel with scraped edges, dark runoff and faded safety chevrons.
+  const freight = canvas(512),
+    wear = seeded(907)
+  freight.drawImage(cladding.map!.image as HTMLCanvasElement, 0, 0)
+  for (let k = 0; k < 1500; k++) {
+    const u = wear() * 512,
+      v = wear() < 0.65 ? 512 - wear() ** 2 * 150 : wear() * 512
+    freight.fillStyle = wear() < 0.5 ? '#362922ad' : '#fff3c886'
+    freight.fillRect(u, v, 1 + wear() * 5, 1 + wear() ** 4 * 36)
+  }
+  const cargo = cladding.clone()
+  cargo.map = albedo(freight)
+  cargo.emissiveMap = cargo.map
+  cargo.emissive.setHex(0x35271c)
+  const hazard = canvas(512, 96)
+  hazard.fillStyle = '#252420'
+  hazard.fillRect(0, 0, 512, 96)
+  hazard.fillStyle = '#ffc446'
+  hazard.transform(1, 0, -0.65, 1, 0, 0)
+  for (let k = 0; k < 620; k += 98) hazard.fillRect(k, 0, 48, 96)
+  for (let k = 0; k < 900; k++) {
+    hazard.fillStyle = wear() < 0.65 ? '#322e24a0' : '#e1dbc576'
+    hazard.fillRect(wear() * 585, wear() * 96, wear() * 8, wear() * 5)
+  }
+  const warning = paint.clone()
+  warning.map = albedo(hazard)
+  warning.emissiveMap = warning.map
+  warning.emissive.setHex(0x988061)
   // Ceramic sun-control gradient and interior slats beneath the sky reflection.
   const pane = canvas(256)
   const film = pane.createLinearGradient(0, 0, 12, 256)
@@ -524,6 +573,69 @@ export function world(scene: T.Scene, blocks: Block[]) {
   for (const { x, z } of goals.slice(0, 2)) {
     const sign = Math.sign(x)
     const center = x + sign * 1.05
+    // Tie the roof into the outer wall without placing posts in walkable lanes.
+    for (const side of [-1, 1]) {
+      const anchor = x + sign * 4.18
+      const end = z + side * 2.4
+      box(anchor, 3.97, end, 0.34, 0.46, 0.52, silver)
+      rod(
+        new V(anchor, 4, end),
+        new V(x - sign * 1.92, 3.59, end),
+        0.13,
+        silver,
+      )
+      rod(
+        new V(anchor, 3.02, end),
+        new V(x + sign * 2.36, 3.76, end),
+        0.19,
+        steel,
+      )
+      box(anchor, 3.53, end, 0.25, 1.08, 0.29, steel)
+    }
+    if (sign > 0) box(x + sign * 4.18, 3.76, z - 1, 0.33, 0.42, 8.5, steel)
+    // Recessed control panels and bolted ribs share the station batches.
+    for (let n = 0; n < 8; n++) {
+      const a = (n * PI) / 4
+      function panel(
+        u: number,
+        y: number,
+        r: number,
+        w: number,
+        h: number,
+        c: number,
+        m: T.Material = paint,
+      ) {
+        box(
+          x + sin(a) * r + cos(a) * u,
+          y,
+          z + cos(a) * r - sin(a) * u,
+          w,
+          h,
+          0.036,
+          c,
+          m,
+          a,
+        )
+      }
+      panel(0.16, 0.66, 0.391, 0.052, 1.02, silver)
+      panel(0, 0.73, 0.406, 0.25, 0.64, steel)
+      panel(0, 0.82, 0.427, 0.219, 0.34, black)
+      panel(0, 0.92, 0.45, 0.17, 0.036, 0x7fdeff, lamp)
+      for (let j = 0; j < 4; j++) {
+        panel(
+          -0.025,
+          0.85 - j * 0.044,
+          0.45,
+          0.07 + 0.06 * (j % 2),
+          0.012,
+          0x5fa3bc,
+          lamp,
+        )
+        panel(0, 0.59 - j * 0.047, 0.43, 0.18, 0.022, silver)
+      }
+      panel(0, 0.22, 0.44, 0.225, 0.11, silver)
+      panel(0, 0.226, 0.46, 0.11, 0.06, black)
+    }
     box(center, 3.99, z, 6.5, 0.26, 5.6, steel)
     for (let i = -2; i <= 2; i++) {
       box(center, 3.81, z + i * 1.21, 6.42, 0.14, 0.18, black)
@@ -555,7 +667,16 @@ export function world(scene: T.Scene, blocks: Block[]) {
     const base = building
       ? [0x8495a1, 0x5f7280, 0x89919a, 0x466078][i % 4]
       : [rust, 0x566975, 0x916338][i % 3]
-    box(x, h / 2, z, w - 0.09, h - 0.08, d - 0.09, base, cladding)
+    box(
+      x,
+      h / 2,
+      z,
+      w - 0.09,
+      h - 0.08,
+      d - 0.09,
+      base,
+      building ? cladding : cargo,
+    )
     box(x, 0.16, z, w, 0.32, d, steel)
     box(x, h - 0.09, z, w + 0.045, 0.18, d + 0.045, steel)
     for (const s of [-1, 1]) {
@@ -707,11 +828,29 @@ export function world(scene: T.Scene, blocks: Block[]) {
         }
       } else {
         for (let u = -len / 2 + 0.3; u < len / 2 - 0.23; u += 0.23)
-          face(u, h / 2, 0.077, h - 0.24, base)
-        for (const s of [-1, 1])
-          face(s * len * 0.29, h / 2, 0.11, h, steel, 0.12)
-        face(0, h * 0.64, len * 0.34, 0.23, black, 0.12)
-        face(0, h * 0.64, len * 0.25, 0.064, ivory, 0.13)
+          face(u, h / 2, 0.077, h - 0.24, base, 0.07, cargo)
+        for (const s of [-1, 1]) {
+          const u = s * len * 0.3
+          face(u, h / 2, 0.125, h, steel, 0.12)
+          face(u, h / 2, 0.048, h - 0.09, 0xc5c0af, 0.16, cargo)
+          for (const y of [0.16, h * 0.44, h - 0.15]) {
+            face(u, y, 0.18, 0.09, silver, 0.18)
+            face(u, y, 0.079, 0.058, black, 0.2)
+          }
+          face(u - s * 0.105, h * 0.44, 0.26, 0.038, ivory, 0.214)
+          face(
+            s * (len / 2 - 0.08),
+            h / 2,
+            0.024,
+            h - 0.08,
+            silver,
+            0.043,
+            cargo,
+          )
+        }
+        face(0, h * 0.65, 1, 0.27, black, 0.12)
+        face(0, h * 0.65, 0.92, 0.18, 0xffffff, 0.132, warning)
+        face(0, 0.21, len - 0.16, 0.032, silver, 0.08, cargo)
       }
     }
     if (building) {

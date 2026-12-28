@@ -11,8 +11,8 @@ const glow = (color: number) =>
   new T.MeshBasicMaterial({ color, toneMapped: false })
 // Soft emission from local, depth-tested sprites keeps the glow bounded to
 // actual emitters without an additional render target / full screen blur.
-function glowMap(smoke = false) {
-  const size = 32
+function glowMap(smoke = false, burst = false) {
+  const size = burst ? 96 : 32
   const rgba = new Uint8Array(size * size * 4)
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
@@ -22,8 +22,16 @@ function glowMap(smoke = false) {
       const organic = smoke
         ? 0.83 + 0.17 * Math.sin(dx * 16 + dy * 9) * Math.sin(dy * 15 - dx * 8)
         : 1
+      const angle = Math.atan2(dy, dx)
+      const radius = burst
+        ? 0.24 +
+          0.58 * Math.abs(Math.sin(angle * 3)) ** 8 +
+          0.16 * Math.cos(angle * 7)
+        : 1
       const a = Math.round(
-        255 * Math.max(0, 1 - r) ** (smoke ? 1.65 : 2.5) * organic,
+        255 *
+          Math.max(0, 1 - r / radius) ** (burst ? 0.6 : smoke ? 1.65 : 2.5) *
+          organic,
       )
       const i = (y * size + x) * 4
       rgba[i] = rgba[i + 1] = rgba[i + 2] = 255
@@ -65,7 +73,11 @@ function terminals(scene: T.Scene, map: T.Texture) {
       mesh.receiveShadow = true
       return mesh
     }
-    part(new T.RingGeometry(2.46, 2.55, 64), mat, 0.022).rotation.x =
+    const ring = mat.clone()
+    ring.transparent = true
+    ring.opacity = i === 2 ? 1 : 0.48
+    ring.depthWrite = false
+    part(new T.RingGeometry(2.505, 2.55, 64), ring, 0.022).rotation.x =
       -Math.PI / 2
     if (i === 2) {
       part(new T.RingGeometry(1.3, 1.34, 64), mat, 0.024).rotation.x =
@@ -89,9 +101,9 @@ function terminals(scene: T.Scene, map: T.Texture) {
         [0.65, 0.16, 0.08, metal],
         [0.42, 1.5, 0.85, enamel],
         [0.49, 0.44, 1.35, metal],
-        [0.495, 0.13, 1.35, mat],
+        [0.495, 0.057, 1.35, mat],
         [0.5, 0.1, 1.65, metal],
-        [0.29, 0.08, 1.74, mat],
+        [0.29, 0.046, 1.74, mat],
       ] as const)
         part(new T.CylinderGeometry(r, r, h, 8), m, y)
       for (const sign of [-1, 1])
@@ -102,7 +114,7 @@ function terminals(scene: T.Scene, map: T.Texture) {
     halo.position.set(x, i === 2 ? 0.22 : 1.45, z)
     halo.scale.setScalar(i === 2 ? 1.8 : 1.15)
     scene.add(halo)
-    return { mat, halo }
+    return { mat, halo, ring }
   })
 }
 export async function view(canvas: HTMLCanvasElement) {
@@ -202,30 +214,24 @@ export async function view(canvas: HTMLCanvasElement) {
   // Reuse one short-lived light for the latest hostile shot. The soft halo
   // affects only the emitter, avoiding full-frame bloom across the HUD.
   const fireLight = new T.PointLight(0xff852b, 0, 3.7)
-  const fireHalo = lightHalo(glowTexture, 0xff8a30, 0.86)
-  fireHalo.visible = false
-  scene.add(fireLight, fireHalo)
-  const ray = new T.Mesh(
-    new T.CylinderGeometry(0.008, 0.005, 1, 6),
-    glow(0xffbb63),
-  )
-  ray.material.transparent = true
-  ray.material.opacity = 0.94
-  ray.material.depthWrite = false
-  scene.add(ray)
-  // Four bounded tracer slots, two nested meshes each. They are only drawn for
-  // a few frames and keep a compact luminous tail along the virtual shot path.
-  const traceGeometry = new T.CylinderGeometry(1, 1, 1, 6)
-  const traces = Array.from({ length: 4 }, () => {
+  const fireHalo = lightHalo(glowTexture, 0xff6218, 0.86)
+  const burst = lightHalo(glowMap(false, true), 0xffecad, 1)
+  const hotSmoke = new T.Color(0xff822c)
+  fireHalo.visible = burst.visible = false
+  scene.add(fireLight, fireHalo, burst)
+  // Independent banks prevent simultaneous hostile fire from erasing player shots.
+  const traceGeometry = new T.CylinderGeometry(0.43, 1, 1, 6)
+  const traces = Array.from({ length: 8 }, (_, index) => {
+    const hostile = index >= 4
     const node = new T.Group()
     const core = new T.MeshBasicMaterial({
-      color: 0xb6fff3,
+      color: hostile ? 0xfff5c3 : 0xb6fff3,
       transparent: true,
       depthWrite: false,
       toneMapped: false,
     })
     const mist = new T.MeshBasicMaterial({
-      color: 0x3debdc,
+      color: hostile ? 0xff660e : 0x3debdc,
       transparent: true,
       depthWrite: false,
       blending: T.AdditiveBlending,
@@ -235,10 +241,15 @@ export async function view(canvas: HTMLCanvasElement) {
     const soft = new T.Mesh(traceGeometry, mist)
     solid.scale.set(0.009, 1, 0.009)
     soft.scale.set(0.029, 1, 0.029)
+    if (hostile) {
+      solid.scale.set(0.012, 1, 0.012)
+      soft.scale.set(0.034, 1, 0.034)
+    }
     node.add(soft, solid)
     node.visible = false
     scene.add(node)
     return {
+      hostile,
       node,
       core,
       mist,
@@ -265,6 +276,7 @@ export async function view(canvas: HTMLCanvasElement) {
     return { sprite, age: 0, lifetime: 0, drift: new V(), muzzle: false }
   })
   let traceIndex = 0,
+    enemyTraceIndex = 0,
     smokeIndex = 0,
     pending = false
   const shotOrigin = new V(),
@@ -273,8 +285,7 @@ export async function view(canvas: HTMLCanvasElement) {
     shotHeading = new V()
   const shotEuler = new T.Euler(),
     shotRotation = new T.Quaternion()
-  const enemyStart = new V(),
-    enemyEnd = new V()
+  const enemyStart = new V()
   let next = 0,
     beam = 0,
     q = -1,
@@ -288,7 +299,7 @@ export async function view(canvas: HTMLCanvasElement) {
     // Close hits should never show a streak beyond the visible impact.
     const eyeDistance = shotEye.distanceTo(end)
     if (eyeDistance < 0.42) return
-    const trace = traces[traceIndex++ % traces.length]
+    const trace = traces[traceIndex++ % 4]
     trace.active = trace.node.visible = false
     trace.from.copy(shotOrigin)
     if (eyeDistance < 1.25) trace.from.lerp(shotEye, 1 - eyeDistance / 1.25)
@@ -350,20 +361,30 @@ export async function view(canvas: HTMLCanvasElement) {
       soldiers.muzzle(e.enemyId, enemyStart)
       fireLight.position.copy(enemyStart)
       fireHalo.position.copy(enemyStart)
-      const puff = smoke[smokeIndex++ % smoke.length]
-      puff.muzzle = true
-      puff.age = 0
-      puff.lifetime = 0.46
-      puff.sprite.position.copy(enemyStart)
-      puff.drift.set(0.19, 0.51, 0.12)
-      enemyEnd.copy(e.end ?? p)
-      ray.position.lerpVectors(enemyStart, enemyEnd, 0.5)
-      ray.scale.y = enemyStart.distanceTo(enemyEnd)
-      ray.quaternion.setFromUnitVectors(
-        up,
-        enemyEnd.sub(enemyStart).normalize(),
-      )
-      beam = 0.075
+      burst.position.copy(enemyStart)
+      burst.material.rotation = Math.random() * Math.PI
+      const trace = traces[4 + (enemyTraceIndex++ % 4)]
+      trace.from.copy(enemyStart)
+      trace.direction.subVectors(e.end ?? p, enemyStart)
+      // Stop short of the camera to avoid a full-screen near-plane flare.
+      trace.length = trace.direction.length() - 0.85
+      trace.direction.normalize()
+      trace.node.quaternion.setFromUnitVectors(up, trace.direction)
+      trace.age = 0
+      trace.active = trace.length > 0.15
+      for (const side of [-1, 1]) {
+        const puff = smoke[smokeIndex++ % smoke.length]
+        puff.muzzle = true
+        puff.age = 0
+        puff.lifetime = 0.52 + side * 0.08
+        puff.sprite.position
+          .copy(enemyStart)
+          .addScaledVector(trace.direction, 0.12)
+        puff.sprite.position.x += side * 0.206
+        puff.sprite.position.y += 0.09
+        puff.drift.set(side * 0.39, 0.61, 0.12)
+      }
+      beam = 0.105
     }
     if (['kill', 'hit', 'impact'].includes(e.kind)) {
       const boom = e.kind === 'kill'
@@ -408,11 +429,12 @@ export async function view(canvas: HTMLCanvasElement) {
       cam.updateProjectionMatrix()
     }
     update(t, q, s.stage)
-    relays.forEach(({ mat, halo }, i) => {
+    relays.forEach(({ mat, halo, ring }, i) => {
       const active = i === s.stage
       const complete = i < s.stage
       const color = complete ? 0x42ffd2 : active ? 0xffcb33 : 0x706052
       mat.color.setHex(color)
+      ring.color.copy(mat.color)
       halo.material.color.copy(mat.color)
       halo.visible = active || complete
       const restoring = active && s.relayActive
@@ -459,16 +481,18 @@ export async function view(canvas: HTMLCanvasElement) {
       const head = reduced
         ? trace.length
         : Math.min(trace.length, (phase + 0.3) * trace.length)
-      const tail = Math.max(0, head - Math.min(trace.length, reduced ? 2 : 6))
+      const tail = Math.max(0, head - (reduced ? 2 : trace.hostile ? 4.8 : 6))
       trace.node.position
         .copy(trace.from)
         .addScaledVector(trace.direction, (head + tail) * 0.5)
       trace.node.scale.y = Math.max(0.02, head - tail)
       trace.core.opacity = (1 - phase) * (reduced ? 0.45 : 0.92)
-      trace.mist.opacity = (1 - phase) * (reduced ? 0.09 : 0.3)
+      trace.mist.opacity =
+        (1 - phase) * (reduced ? 0.09 : trace.hostile ? 0.55 : 0.3)
       trace.age += dt
       if (trace.age >= life) trace.active = false
     }
+    const heat = Math.max(0, beam / 0.105)
     for (const puff of smoke) {
       const active = puff.age < puff.lifetime
       puff.sprite.visible = active && !reduced
@@ -476,23 +500,23 @@ export async function view(canvas: HTMLCanvasElement) {
       const phase = puff.age / puff.lifetime
       puff.sprite.position.addScaledVector(puff.drift, dt)
       puff.sprite.scale.setScalar(
-        puff.muzzle ? 0.46 + phase * 1.3 : 0.65 + phase * 1.9,
+        puff.muzzle ? 0.72 + phase * 1.1 : 0.65 + phase * 1.9,
       )
-      puff.sprite.material.color.setHex(
-        puff.muzzle && phase < 0.24 ? 0xffab55 : 0x99a4ae,
-      )
+      const warmth =
+        heat / (1 + puff.sprite.position.distanceToSquared(enemyStart) * 4)
+      puff.sprite.material.color.setHex(0x99a4ae).lerp(hotSmoke, warmth)
       puff.sprite.material.opacity =
-        Math.min(1, phase * 12) *
+        Math.min(1, phase * 12 + warmth) *
         (1 - phase) ** 1.4 *
-        (puff.muzzle ? 0.76 : 0.45)
+        (puff.muzzle ? 0.89 : 0.45)
       puff.age += dt
     }
-    const heat = Math.max(0, beam / 0.075)
-    fireLight.intensity = reduced || !q ? 0 : 7.2 * heat
-    fireHalo.visible = heat > 0 && !reduced
-    fireHalo.scale.setScalar(0.65 + heat * 0.7)
-    fireHalo.material.opacity = 0.87 * heat
-    ray.visible = beam > 0
+    fireLight.intensity = reduced || !q ? 0 : 10 * heat
+    burst.visible = fireHalo.visible = heat > 0 && !reduced
+    burst.scale.setScalar(0.44 + 0.42 * heat)
+    burst.material.opacity = Math.min(1, heat * 1.8)
+    fireHalo.scale.setScalar(0.8 + heat * 0.9)
+    fireHalo.material.opacity = heat
     beam -= dt
     const m = motion.update(p, input, dt, reduced)
     const reload = Math.sin((Math.PI * p.reload) / 1.35)
