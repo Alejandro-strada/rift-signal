@@ -60,3 +60,9 @@ The station has a dusk sky, cool fill, distance haze, worn concrete slabs, drain
 Technical evidence only, with no visual acceptance claim. Playwright MCP captured [patrol](docs/phase3-preview/patrol.png), [approach](docs/phase3-preview/approach.png), [aim](docs/phase3-preview/aim.png) and [incoming fire](docs/phase3-preview/fire.png). Chromium completed both defenses and [extraction](docs/phase3-preview/extraction.png) with 20 defeats in 63.76 simulated seconds. See [Relay B](docs/phase3-preview/relay-b.png). All 24 unit tests, production build and Chrome smoke passed. Vite warned about a 701 kB main chunk. Six restarts held 74 geometries, 27 textures, 72 materials and 30 programs. Local six-second Chrome samples at 1920 × 1080 on Apple M4 Pro measured 60.1 FPS for High and Auto with 16.7 and 16.8 ms p95 respectively. Other devices and longer runs remain unverified.
 
 Phase 3 remains open until the designated Cargo reference can be compared alongside Celerium and Plaza. No Phase 4 verdict or publication.
+
+## Phase 5 QA evidence
+
+The supplied [QA report](docs/phase5/README.md) compares production builds `6d128d8` and `0e0b785`; the [independent referee audit](docs/phase5/round1.md) approved its visual comparisons and mission route. The report records 24 passing tests, TypeScript and Vite checks, browser smoke coverage, and a scripted mission completed in Chromium, Firefox and WebKit. Supporting captures and profiler data are included in `docs/phase5/`.
+
+The short six-second performance samples were refresh-rate limited at about 60 FPS and do not establish sustained GPU capacity. Physical phones and controllers remain untested, and the audio check establishes signal integrity rather than listening quality. The report also notes the larger JavaScript bundle and Vite size advisory.
