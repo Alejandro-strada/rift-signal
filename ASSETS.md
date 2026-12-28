@@ -11,13 +11,25 @@ The game reads local copies at runtime. Original work below belongs to the exist
 | `public/textures/diff.ktx2` | Poly Haven [Concrete Floor 02](https://polyhaven.com/a/concrete_floor_02), 1K diffuse, sRGB | [CC0 1.0](https://polyhaven.com/license) |
 | `public/textures/nor_gl.ktx2` | Same [Concrete Floor 02](https://polyhaven.com/a/concrete_floor_02), 1K OpenGL normal, linear | [CC0 1.0](https://polyhaven.com/license) |
 | `public/textures/arm.ktx2` | Same [Concrete Floor 02](https://polyhaven.com/a/concrete_floor_02), linear packed channels. The floor samples red for occlusion and green for roughness. | [CC0 1.0](https://polyhaven.com/license) |
-| `public/textures/sunset.hdr` | Poly Haven [Industrial Sunset 02](https://polyhaven.com/a/industrial_sunset_02). Linear 4×4 box average of 1K Radiance source to 256×128 RGBE for image-based lighting. The visible sky is original. | [CC0 1.0](https://polyhaven.com/license) |
+| `public/textures/sunset.hdr` | Poly Haven [Industrial Sunset 02](https://polyhaven.com/a/industrial_sunset_02). Linear 4×4 box average of 1K Radiance source to 256×128 RGBE for image-based lighting. The full mission uses the original sky. Relay Assault uses the photographed sky below. | [CC0 1.0](https://polyhaven.com/license) |
 | Shells, particles, smoke, reticle, lights and HUD | [view.ts](src/view.ts), [finish.ts](src/finish.ts), [hud.ts](src/hud.ts), [world.ts](src/world.ts), `public/mark.svg` | Project original |
 | Music, ambience, gunfire, impact, casing and control sounds | [audio.ts](src/audio.ts), synthesized with Web Audio | Project original |
 | `public/key.webp` | Existing title illustration generated for Rift Signal with OpenAI ImageGen | Project artwork under applicable OpenAI terms |
 | Barlow Condensed and IBM Plex Mono | Fontsource packages | SIL OFL 1.1, [Barlow](public/licenses/barlow-condensed.txt) and [IBM Plex](public/licenses/ibm-plex-mono.txt) |
 | Three.js and loaders | [Three.js](https://github.com/mrdoob/three.js) | [MIT](public/licenses/three.txt) |
 | Basis Universal transcoder | [Basis Universal](https://github.com/BinomialLLC/basis_universal), distributed through Three.js | [Apache 2.0](public/licenses/basis.txt) |
+
+## Relay Assault courtyard
+
+All six maps in `public/textures/` are mipmapped Basis Universal KTX2 derivatives of Poly Haven assets released under [CC0 1.0](https://polyhaven.com/license). Only the compressed runtime maps ship.
+
+| Source | Files and conversion |
+|---|---|
+| [Rocky Ridge (Pure Sky)](https://polyhaven.com/a/rocky_ridge_puresky) | `yard-sky.ktx2` from the 2048×1024 HDR panorama. Multiply linear channels by 1.15, apply x/(1+x), encode with exponent 1/2.2, then compress as sRGB at quality 156. The visible sky and the lighting probe are separate. |
+| [Metal Plate 02](https://polyhaven.com/a/metal_plate_02) | `yard-diff.ktx2` (sRGB), `yard-nor_gl.ktx2` (linear OpenGL normals), `yard-arm.ktx2` (linear packed occlusion, roughness and metalness). 1K, quality 156. |
+| [Rock Face](https://polyhaven.com/a/rock_face) | `rock-diff.ktx2` (sRGB) and `rock-nor_gl.ktx2` (linear OpenGL normals). 1K, quality 150. |
+
+Project-original additions include the roof equipment, pipes, railings, ladders and cargo fittings in [station.ts](tools/station.ts), plus the sun, material shading and reflection pass in [courtyard.ts](src/courtyard.ts). Append `--station` to the bake command below to rebuild only the station.
 
 ## Rebuilding
 

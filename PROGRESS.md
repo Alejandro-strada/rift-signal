@@ -146,3 +146,15 @@ Phase 3 remains open until the designated Cargo reference can be compared alongs
 The supplied [QA report](docs/phase5/README.md) compares production builds `6d128d8` and `0e0b785`; the [independent referee audit](docs/phase5/round1.md) approved its visual comparisons and mission route. The report records 24 passing tests, TypeScript and Vite checks, browser smoke coverage, and a scripted mission completed in Chromium, Firefox and WebKit. Supporting captures and profiler data are included in `docs/phase5/`.
 
 The short six-second performance samples were refresh-rate limited at about 60 FPS and do not establish sustained GPU capacity. Physical phones and controllers remain untested, and the audio check establishes signal integrity rather than listening quality. The report also notes the larger JavaScript bundle and Vite size advisory.
+
+## Phase 1 — Relay Assault environment and lighting review
+
+- Added a photographed evening sky, warm sunlight, haze, tighter courtyard shadows, varied window lighting, weathered steel, cliff normals, cargo fittings and rooftop utilities. High and Ultra render a 448×252 reflection pass for damp concrete and reuse the directional shadow map. Low and Medium skip the reflection pass. Map collisions and combat rules remain unchanged.
+- Recorded new CC0 sources in ASSETS.md and public credits. The six KTX2 maps total about 960 KiB. Full source images and review media stay outside the repository.
+- All 26 tests and the production build passed. Vite still flags the 853 kB main chunk. Chrome and touch smoke checks and visual regression passed.
+- On the local M4 Pro Mac with 24 GiB, ran `CHROME=1 ASSAULT=1 URL=http://127.0.0.1:5191 node tools/mission.mjs` three times against Vite. All three scripted missions won with seven defeats, reinforcements and relay pulse. High used a 1920×1080 drawing buffer. Each 21.25 s run averaged 60.00 FPS, with p95 frame intervals of 16.7, 16.8 and 16.7 ms and no intervals above 33.4 ms. Headless Chrome requestAnimationFrame timing measures short-run browser pacing. Sustained thermal performance and GPU headroom remain unverified.
+- Local review files include four matched 1080p camera pairs at spawn, cargo, relay and east approach, plus Relay-Assault.mp4. The 12.5 s clip uses scripted gameplay, fixed simulation steps, no HUD and synchronized game effects at 1080p30. Frame timing was measured separately. Awaiting approval.
+
+## Phase 1 — GitHub Pages release
+
+The user requested publication of the reviewed courtyard and prior model updates. The README now links to the playable project and includes a compressed in-game preview. Publish the production bundle and attribution files at the root of the existing gh-pages branch.

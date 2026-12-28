@@ -1,3 +1,4 @@
+import { courtyard } from './courtyard'
 import * as T from 'three'
 import { goals } from './map'
 
@@ -473,6 +474,7 @@ export function world(
   })
   const lamp = new T.MeshBasicMaterial({ toneMapped: false })
   const finishes: Record<string, T.Material> = {
+    utility: paint,
     paint,
     cladding,
     cargo,
@@ -516,8 +518,9 @@ export function world(
     }),
   )
   scene.add(dust)
+  const yard = courtyard(scene, sun, sand, finishes, floor)
   let previous = -1
-  return (time: number, quality: number, stage: number) => {
+  function update(time: number, quality: number, stage: number) {
     const bay = goals[stage]
     bayLight.position.set(bay.x, 3.34, bay.z + 0.6)
     bayLight.intensity = quality > 0 ? 21 : 0
@@ -548,4 +551,5 @@ export function world(
     cladding.map!.needsUpdate = true
     scene.environmentIntensity = quality > 0 ? 0.22 : 0.18
   }
+  return { ...yard, update }
 }

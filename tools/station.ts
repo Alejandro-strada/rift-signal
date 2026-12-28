@@ -682,6 +682,164 @@ export function station(blocks: Block[]) {
   dish(new V(19, 17, 2), -1.15, 6.2)
   dish(new V(-10, 12, 36), 2.43, 6)
 
+  // Rooftop mechanical decks, safety rails, pipe runs and service ladders.
+  // Keep the existing collision envelopes clear, including the route behind Relay A.
+  const utility = new T.MeshStandardMaterial({ name: 'utility' })
+  const pipe = new T.CylinderGeometry(0.5, 0.5, 1, 16)
+  const line = (a: T.Vector3, b: T.Vector3, width: number, color: number) => {
+    dummy.position.lerpVectors(a, b, 0.5)
+    dummy.scale.set(width, a.distanceTo(b), width)
+    dummy.quaternion.setFromUnitVectors(up, b.clone().sub(a).normalize())
+    add(pipe, utility, color)
+  }
+  // Tie-down points, lid rails and metal corner caps on the two foreground crates.
+  for (const i of [2, 3]) {
+    const { x, z, w, d, h } = blocks[i]
+    const tin = 0x8a8880
+    for (let j = 0; j < 9; j++)
+      box(
+        x + (w * (j - 4)) / 10,
+        h + 0.016,
+        z,
+        0.059,
+        0.036,
+        d - 0.16,
+        steel,
+        utility,
+      )
+    for (const side of [-1, 1]) {
+      const front = z + side * (d / 2 + 0.048)
+      for (const edge of [-1, 1]) {
+        const end = x + edge * (w / 2 - 0.13)
+        for (const y of [0.09, h - 0.09]) {
+          box(end, y, front, 0.215, 0.156, 0.045, tin, utility)
+          box(end, y, front + side * 0.025, 0.104, 0.071, 0.008, black, utility)
+        }
+      }
+      for (const edge of [-1, 1]) {
+        for (let j = 0; j < 5; j++)
+          box(
+            x + edge * (w * 0.5 - 0.18),
+            h - 0.22 - j * 0.032,
+            front,
+            0.128,
+            0.016,
+            0.022,
+            black,
+            utility,
+          )
+      }
+      const mark = canvas(384, 128)
+      mark.fillStyle = '#2b3236'
+      mark.fillRect(0, 0, 384, 128)
+      mark.fillStyle = '#e4ddc4'
+      mark.font = 'bold 50px monospace'
+      mark.fillText(i === 2 ? 'KS  014-6' : 'KS  027-2', 22, 58)
+      mark.font = '25px monospace'
+      mark.fillText('STATION LOGISTICS', 22, 101)
+      for (let k = 0; k < 14; k++)
+        mark.fillRect(300 + k * 4, 23, k % 3 === 0 ? 3 : 1, 74)
+      const tag = new T.Mesh(
+        new T.PlaneGeometry(0.47, 0.155),
+        new T.MeshStandardMaterial({ map: albedo(mark), roughness: 0.65 }),
+      )
+      tag.rotation.y = side === 1 ? 0 : PI
+      tag.position.set(x, h * 0.65 - 0.262, front + side * 0.004)
+      tag.userData.utility = true
+      scene.add(tag)
+    }
+  }
+  for (const i of [0, 1, 4, 5, 6]) {
+    const { x, z, w, d, h } = blocks[i]
+    const side = -Math.sign(x)
+    const zinc = 0x85857c,
+      ochre = 0xd99b39
+    const deck = (u: number, y: number, v: number) =>
+      new V(x + u * side, h + y, z + v)
+    const unit = (
+      u: number,
+      y: number,
+      v: number,
+      a: number,
+      b: number,
+      c: number,
+      tint: number,
+    ) => {
+      box(x + u * side, h + y, z + v, a, b, c, tint, utility)
+    }
+    const rail = w / 2 - 0.24
+    for (const height of [0.51, 0.99]) {
+      line(
+        deck(rail, height, -d * 0.44),
+        deck(rail, height, d * 0.44),
+        0.045,
+        ochre,
+      )
+      line(
+        deck(rail, height, d * 0.44),
+        deck(-rail, height, d * 0.44),
+        0.045,
+        ochre,
+      )
+    }
+    for (let j = 0; j <= 4; j++) {
+      const v = d * 0.44 * (j * 0.5 - 1)
+      line(deck(rail, 0, v), deck(rail, 1.01, v), 0.049, zinc)
+      line(
+        deck(rail * (j * 0.5 - 1), 0, d * 0.44),
+        deck(rail * (j * 0.5 - 1), 1.01, d * 0.44),
+        0.049,
+        zinc,
+      )
+    }
+    unit(0.18, 0.46, 0.1, 2.1, 0.92, 1.42, 0x878d89)
+    unit(0.18, 0.94, 0.1, 2.18, 0.09, 1.48, silver)
+    for (const sign of [-1, 1]) {
+      unit(0.18 + sign * 0.5, 0.5, 0.82, 0.88, 0.72, 0.035, black)
+      for (let j = 0; j < 9; j++)
+        unit(
+          0.18 + sign * 0.5,
+          0.21 + j * 0.075,
+          0.85,
+          0.82,
+          0.024,
+          0.066,
+          zinc,
+        )
+    }
+    const u = w * 0.5 + 0.109
+    for (const [offset, color] of [
+      [-0.24, steel],
+      [0.02, rust],
+      [0.23, zinc],
+    ]) {
+      const v = -d * 0.37 + offset
+      line(deck(u, -h + 0.15, v), deck(u, 0.49, v), 0.118, color)
+      line(deck(u, 0.49, v), deck(0.4, 0.49, v), 0.118, color)
+      for (let j = 0.35; j < h; j += 1.31) {
+        line(deck(u, -h + j, v), deck(u, -h + j + 0.093, v), 0.155, black)
+        unit(u - 0.07, -h + j, v, 0.14, 0.069, 0.17, zinc)
+      }
+    }
+    if (i === 6) continue
+    const v = d * 0.5 + 0.124
+    for (const post of [-0.28, 0.28]) {
+      line(deck(post, -h + 0.24, v), deck(post, 0.78, v), 0.055, zinc)
+      line(deck(post, 0.78, v), deck(post, 0.78, v - 0.45), 0.055, zinc)
+    }
+    for (let j = 0.32; j < h; j += 0.303)
+      line(deck(-0.28, -h + j, v), deck(0.28, -h + j, v), 0.033, zinc)
+    if (i === 0 || i === 5) {
+      for (const u of [-1.5, -0.36]) {
+        const v = -d * 0.26
+        line(deck(u, 0, v), deck(u, 1.86, v), 0.93, 0xada798)
+        for (const height of [0.17, 0.78, 1.53, 1.86])
+          line(deck(u, height, v), deck(u, height + 0.077, v), 0.976, steel)
+        line(deck(u, 1.86, v), deck(u, 2.1, v), 0.15, rust)
+      }
+    }
+  }
+
   for (const { geometry, material, matrices, colors } of batches.values()) {
     const m = new T.InstancedMesh(geometry, material, matrices.length)
     matrices.forEach((matrix, i) => {
@@ -692,7 +850,11 @@ export function station(blocks: Block[]) {
       geometry !== chips && (material === paint || material === cladding)
     m.receiveShadow = true
     scene.add(m)
-    m.userData = { casts: m.castShadow, debris: geometry === chips }
+    m.userData = {
+      casts: m.castShadow || material === utility,
+      debris: geometry === chips,
+      utility: material === utility,
+    }
   }
 
   const metal = new T.MeshStandardMaterial({

@@ -56,17 +56,58 @@ function finishTile(woven: boolean) {
 async function concrete(gl: WebGLRenderer) {
   const loader = new KTX2Loader().detectSupport(gl)
   try {
-    const [diffuse, normalMap, arm] = await Promise.all(
-      ['diff', 'nor_gl', 'arm'].map((key) =>
-        loader.loadAsync('./textures/' + key + '.ktx2'),
-      ),
+    const [
+      diffuse,
+      normalMap,
+      arm,
+      steel,
+      steelNormal,
+      steelArm,
+      sky,
+      rock,
+      rockNormal,
+    ] = await Promise.all(
+      [
+        'diff',
+        'nor_gl',
+        'arm',
+        'yard-diff',
+        'yard-nor_gl',
+        'yard-arm',
+        'yard-sky',
+        'rock-diff',
+        'rock-nor_gl',
+      ].map((key) => loader.loadAsync('./textures/' + key + '.ktx2')),
     )
-    for (const texture of [diffuse, normalMap, arm]) {
+    for (const texture of [
+      diffuse,
+      normalMap,
+      arm,
+      steel,
+      steelNormal,
+      steelArm,
+      sky,
+      rock,
+      rockNormal,
+    ]) {
       texture.wrapS = texture.wrapT = RepeatWrapping
       texture.repeat.set(8, 15)
     }
+    rock.repeat.set(1, 1)
+    rockNormal.repeat.set(1, 1)
     diffuse.colorSpace = SRGBColorSpace
-    return { diffuse, normalMap, arm }
+    rock.colorSpace = steel.colorSpace = sky.colorSpace = SRGBColorSpace
+    return {
+      diffuse,
+      normalMap,
+      arm,
+      steel,
+      steelNormal,
+      steelArm,
+      sky,
+      rock,
+      rockNormal,
+    }
   } finally {
     loader.dispose()
   }

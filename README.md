@@ -1,10 +1,20 @@
 # Rift Signal
 
-[Play the currently published Kestrel Station release](https://alejandro-strada.github.io/rift-signal/) · The overhaul on this development branch is not yet published.
+**[Play Rift Signal on GitHub Pages](https://alejandro-strada.github.io/rift-signal/)** · [Asset credits](ASSETS.md)
 
-**Relay Assault** is the short encounter. Open it from the main menu, clear the three guards, press E at Relay A and defend it for 16 seconds. The VX-24 and standard patrol are the only rifle and enemy class in this mode. **Start mission** keeps the full route. See [asset sources](ASSETS.md).
+Rift Signal is a single-player browser shooter set at Kestrel Station, a communications outpost in a canyon. Open the game in a WebGL 2 browser and choose a mission. No installation or sign-in is required.
 
-A single-player browser FPS set in a canyon relay station. Clear each sector of hostile infantry, approach the amber relay marker, and activate the console. Defend the 16-second restorations against Scout and Heavy reinforcement waves, then reach extraction after both relays are restored. Recent enemy fire appears temporarily on the radar. Earn one virtual EMP pulse after five enemy defeats; activate it when ready. After four seconds without damage your health begins to recover.
+![Relay Assault in the courtyard at Kestrel Station](docs/relay/courtyard.jpg)
+
+## Choose a mission
+
+**Relay Assault** is the short Phase 1 encounter. Clear the three guards, approach Relay A, press **E**, and defend the console for 16 seconds. This mode features the VX-24 rifle with animated arms and a holographic sight, a rigged enemy patrol, and a courtyard with evening sunlight, weathered steel and damp concrete. Select **Settings → Graphics → High** for live reflections.
+
+**Start mission** takes you through the full station. Restore both relays, defend them against Scout and Heavy reinforcements, then reach extraction.
+
+Watch the radar for recent enemy fire. Five defeats charge an EMP pulse. Press **Q** to trigger it. Health starts recovering after four seconds without damage.
+
+## Controls
 
 | Action | Desktop | Standard controller |
 |---|---|---|
@@ -24,4 +34,6 @@ Use Node 24 or a compatible newer release. Run `npm ci`, then `npm run dev`. For
 
 See [Testing](TESTING.md), [compatibility](BROWSER_COMPATIBILITY.md), [performance](PERFORMANCE.md), [review](VISUAL_REVIEW.md) and [progress](PROGRESS.md).
 
-![Opening view from the previous deployed release](tests/reference/spawn.webp)
+## Publishing
+
+The source lives on `main`. GitHub Pages serves the root of `gh-pages`. After testing, publish the contents of a clean `dist/` build to that branch with `.nojekyll`, including the [public credits](https://alejandro-strada.github.io/rift-signal/credits.txt) and license files. The build uses relative URLs for the `/rift-signal/` project path.

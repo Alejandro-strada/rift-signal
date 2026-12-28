@@ -101,7 +101,7 @@ export async function view(canvas: HTMLCanvasElement) {
   hands.environmentIntensity = 0.32
   const support = gun.getObjectByName('Support')!
   const magazine = gun.getObjectByName('Magazine')!
-  const update = world(scene, blocks, assets),
+  const yard = world(scene, blocks, assets),
     relays = terminals(scene, glowTexture)
 
   const motion = viewMotion()
@@ -453,7 +453,8 @@ export async function view(canvas: HTMLCanvasElement) {
       fp.updateProjectionMatrix()
       cam.updateProjectionMatrix()
     }
-    update(t, q, s.stage)
+    yard.update(t, q, s.stage)
+    yard.setMode(!!s.assault, q)
     relays.forEach(({ mat, halo, ring }, i) => {
       const active = i === s.stage
       const complete = i < s.stage
@@ -630,8 +631,7 @@ export async function view(canvas: HTMLCanvasElement) {
     flare.scale.setScalar(reduced ? 0.4 : 0.82)
     flare.rotation.z = reduced ? 0 : t * 70
     flashHalo.visible = m.flash && !reduced
-    gl.clear()
-    gl.render(scene, cam)
+    yard.draw(gl, cam)
     gl.clearDepth()
     gl.render(hands, fp)
     if (q >= 2 && !reduced) grade()

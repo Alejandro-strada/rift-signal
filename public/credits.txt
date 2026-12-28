@@ -63,3 +63,9 @@ https://github.com/cktang88/3d-fps/tree/a8ae6dc11cb0cd89e75b234fda37de2d0987c499
 Adapted from compressed, re-rigged and re-posed models with baked shading and WebP maps. The holographic sight was extracted and mounted in place of the rear iron sight. Rift Signal adds a reticle and custom skeletal and weapon motion for the fictional VX-24.
 
 Meshoptimizer decoder by Arseny Kapoulkine, MIT. See licenses/meshoptimizer.txt.
+
+Relay Assault courtyard textures by Poly Haven (CC0 1.0)
+https://polyhaven.com/a/rocky_ridge_puresky
+https://polyhaven.com/a/metal_plate_02
+https://polyhaven.com/a/rock_face
+https://polyhaven.com/license
