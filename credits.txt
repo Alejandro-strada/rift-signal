@@ -1,0 +1,71 @@
+Rift Signal / Relay Assault — enemy credits
+
+Military tactical suit (LowPolyGameReady) by DanlyVostok (1799danly)
+https://sketchfab.com/3d-models/military-tactical-suit-lowpolygameready-ef698ce36b1545a78ce592dd3db4c7ed
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+Adapted from a merged WebP conversion. Headset repositioned, material brightness adjusted and five animations retargeted.
+
+FREE [Military Soldier] RIGGED by BAMEN
+https://sketchfab.com/3d-models/free-military-soldier-rigged-e9c56308a67d4a3db62e914fafa4d198
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+Intermediate animation skeleton only. No body mesh from this asset is included.
+
+Universal Animation Library 1 and 2, Standard, by Quaternius
+https://quaternius.com/packs/universalanimationlibrary.html
+https://creativecommons.org/publicdomain/zero/1.0/
+Run, aim, shoot, hit and death motions retargeted and edited for the sentry.
+
+Intermediate model conversions and animation retargets from Kwuang Tang's 3d-fps
+https://github.com/cktang88/3d-fps/tree/a8ae6dc11cb0cd89e75b234fda37de2d0987c499/public/assets/models/characters
+MIT License
+
+Copyright (c) 2026 Kwuang Tang
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Relay Assault — first-person assets
+
+All four works below are licensed under Creative Commons Attribution 4.0 International.
+https://creativecommons.org/licenses/by/4.0/
+
+Fps arms by DJMaesen (bumstrum)
+https://sketchfab.com/3d-models/fps-arms-9452ce4cddde4110a4fd73e555a8e412
+
+FPS AK-74m animations by Cransh (ccransh) — arm rig and grip template
+https://sketchfab.com/3d-models/fps-ak-74m-animations-94be8385c402474cacd39bc096c6ca14
+
+M4A1 by Firewarden3D
+https://sketchfab.com/3d-models/m4a1-40d8ef818c7549a896371cbb1f64fec6
+
+EoTech EXPS3-0 Holographic Weapon Sight Lowpoly by valterjherson1
+https://sketchfab.com/3d-models/eotech-exps3-0-holographic-weapon-sight-lowpoly-45e4fcdfb1b34756ab9e866564a12f66
+
+Via Kwuang Tang's 3d-fps conversion (MIT notice above).
+https://github.com/cktang88/3d-fps/tree/a8ae6dc11cb0cd89e75b234fda37de2d0987c499/public/assets/models
+Adapted from compressed, re-rigged and re-posed models with baked shading and WebP maps. The holographic sight was extracted and mounted in place of the rear iron sight. Rift Signal adds a reticle and custom skeletal and weapon motion for the fictional VX-24.
+
+Meshoptimizer decoder by Arseny Kapoulkine, MIT. See licenses/meshoptimizer.txt.
+
+Relay Assault courtyard textures by Poly Haven (CC0 1.0)
+https://polyhaven.com/a/rocky_ridge_puresky
+https://polyhaven.com/a/metal_plate_02
+https://polyhaven.com/a/rock_face
+https://polyhaven.com/license
