@@ -1,3 +1,5 @@
+import { rifle } from './rifle'
+import { sentries } from './sentry'
 import { finish } from './finish'
 import { infantry } from './infantry'
 import * as T from 'three'
@@ -103,6 +105,8 @@ export async function view(canvas: HTMLCanvasElement) {
     relays = terminals(scene, glowTexture)
 
   const motion = viewMotion()
+  const vx = rifle(assets.carbine, assets.sight)
+  hands.add(vx.root)
   // Original fictional optical frame already exists in pulse.glb. The red dot is
   // drawn inside its unobstructed center and never changes the simulation ray.
   const reticle = new T.Group()
@@ -120,7 +124,9 @@ export async function view(canvas: HTMLCanvasElement) {
   reticle.add(opticHalo)
   reticle.visible = false
   gun.add(reticle)
-  const soldiers = infantry(scene, glowTexture, rig)
+  const campaign = infantry(scene, glowTexture, rig)
+  const assault = sentries(scene, assets.sentry, gun, glowTexture)
+  let soldiers = campaign
   const pulseRingMaterial = new T.MeshBasicMaterial({
     color: 0x70fff0,
     transparent: true,
@@ -196,6 +202,8 @@ export async function view(canvas: HTMLCanvasElement) {
   const fireLight = new T.PointLight(0xff852b, 0, 3.7)
   const fireHalo = lightHalo(glowTexture, 0xff6218, 0.86)
   const burst = lightHalo(glowMap(false, true), 0xffecad, 1)
+  const ignition = lightHalo(burst.material.map!, 0xffe19d, 0.95)
+  flash.add(ignition)
   const hotSmoke = new T.Color(0xff822c)
   fireHalo.visible = burst.visible = false
   scene.add(fireLight, fireHalo, burst)
@@ -302,9 +310,11 @@ export async function view(canvas: HTMLCanvasElement) {
       motion.fire()
       const casing = cases[caseIndex++ % cases.length]
       casing.age = 0
+      casing.mesh.scale.setScalar(vx.root.visible ? 0.61 : 1)
       casing.mesh.rotation.set(0, 0, 1.6)
       casing.mesh.position.set(0.25, -0.17, -0.43)
-      gun.localToWorld(casing.mesh.position)
+      if (vx.root.visible) vx.port.getWorldPosition(casing.mesh.position)
+      else gun.localToWorld(casing.mesh.position)
       casing.velocity.set(
         1.45 + Math.random() * 0.45,
         1.1 + Math.random() * 0.4,
@@ -322,8 +332,7 @@ export async function view(canvas: HTMLCanvasElement) {
       shotHeading.set(0, 0, -1).applyQuaternion(shotRotation)
       // Convert the current visible first-person emitter pose into scene coordinates.
       // The trace is cosmetic; the simulator still decides every virtual hit.
-      shotOrigin.copy(flash.position)
-      gun.localToWorld(shotOrigin)
+      flash.getWorldPosition(shotOrigin)
       const perspective =
         Math.tan((cam.fov * Math.PI) / 360) / Math.tan((fp.fov * Math.PI) / 360)
       shotOrigin.x *= perspective
@@ -462,6 +471,7 @@ export async function view(canvas: HTMLCanvasElement) {
           ? 0.58
           : 0.28
     })
+    soldiers = s.assault ? assault : campaign
     soldiers.update(s, dt, reduced)
     pulseRing.visible = pulseAge < 0.8
     if (pulseRing.visible) {
@@ -560,44 +570,63 @@ export async function view(canvas: HTMLCanvasElement) {
       cam.fov = m.fov
       cam.updateProjectionMatrix()
     }
-    const lowered = 0.14 * m.sprint + 0.22 * m.dive
-    const hip = 1 - m.ads
-    gun.position.set(
-      0.029 * hip - 0.19 * m.ads + m.bobX + m.swayX + 0.05 * m.sprint,
-      -0.081 * hip +
-        0.051 * m.ads +
-        0.08 * reload +
-        m.bobY +
-        m.swayY +
-        breath -
-        lowered,
-      -0.155 * hip - 0.04 * m.ads + m.kick * 0.028 + 0.045 * m.sprint,
-    )
-    gun.rotation.set(
-      (0.221 + 0.036 * m.kick) * hip -
-        reload * 0.1 +
-        0.13 * m.sprint +
-        0.16 * m.dive +
-        m.swayY,
-      0.117 * hip - 0.16 * reload - m.swayX - 0.13 * m.sprint,
-      -0.27 * reload + 0.15 * m.sprint + 0.21 * m.dive,
-    )
-    const phase = 1 - p.reload / 1.35
-    const grasp = Math.min(1, phase * 4, (1 - phase) * 5)
-    const pull = Math.sin(
-      Math.PI * Math.max(0, Math.min(1, (phase - 0.25) / 0.55)),
-    )
-    magazine.position.set(-0.045 * pull, -0.24 * pull, 0.045 * pull)
-    support.position.copy(magazine.position)
-    support.position.y -= 0.116 * grasp
-    support.position.z += 0.079 * grasp
-    support.position.x += 0.036 * grasp
-    reticle.visible = m.ads > 0.72
-    const sightFade = Math.min(1, Math.max(0, (m.ads - 0.72) / 0.28))
-    dot.opacity = sightFade
-    opticHalo.material.opacity = sightFade * 0.65
-    flash.intensity = q && m.flash && !reduced ? 2.6 : 0
-    flare.visible = m.flash
+    vx.root.visible = !!s.assault
+    gun.visible = !s.assault
+    if (s.assault) {
+      vx.update(m, p.reload, t, reduced)
+      if (flash.parent !== vx.muzzle) {
+        vx.muzzle.add(flash)
+        flash.position.setScalar(0)
+        flash.scale.setScalar(2)
+      }
+    } else {
+      if (flash.parent !== gun) {
+        gun.add(flash)
+        flash.position.set(0.19, -0.186, -0.98)
+        flash.scale.setScalar(1)
+      }
+      const lowered = 0.14 * m.sprint + 0.22 * m.dive
+      const hip = 1 - m.ads
+      gun.position.set(
+        0.029 * hip - 0.19 * m.ads + m.bobX + m.swayX + 0.05 * m.sprint,
+        -0.081 * hip +
+          0.051 * m.ads +
+          0.08 * reload +
+          m.bobY +
+          m.swayY +
+          breath -
+          lowered,
+        -0.155 * hip - 0.04 * m.ads + m.kick * 0.028 + 0.045 * m.sprint,
+      )
+      gun.rotation.set(
+        (0.221 + 0.036 * m.kick) * hip -
+          reload * 0.1 +
+          0.13 * m.sprint +
+          0.16 * m.dive +
+          m.swayY,
+        0.117 * hip - 0.16 * reload - m.swayX - 0.13 * m.sprint,
+        -0.27 * reload + 0.15 * m.sprint + 0.21 * m.dive,
+      )
+      const phase = 1 - p.reload / 1.35
+      const grasp = Math.min(1, phase * 4, (1 - phase) * 5)
+      const pull = Math.sin(
+        Math.PI * Math.max(0, Math.min(1, (phase - 0.25) / 0.55)),
+      )
+      magazine.position.set(-0.045 * pull, -0.24 * pull, 0.045 * pull)
+      support.position.copy(magazine.position)
+      support.position.y -= 0.116 * grasp
+      support.position.z += 0.079 * grasp
+      support.position.x += 0.036 * grasp
+      reticle.visible = m.ads > 0.72
+      const sightFade = Math.min(1, Math.max(0, (m.ads - 0.72) / 0.28))
+      dot.opacity = sightFade
+      opticHalo.material.opacity = sightFade * 0.65
+    }
+    flash.intensity = q && m.flash && !reduced ? (s.assault ? 1.12 : 2.6) : 0
+    ignition.visible = !!s.assault && m.flash
+    ignition.material.rotation = reduced ? 0 : t * 70
+    ignition.scale.setScalar(reduced ? 0.08 : 0.21)
+    flare.visible = !s.assault && m.flash
     flare.scale.setScalar(reduced ? 0.4 : 0.82)
     flare.rotation.z = reduced ? 0 : t * 70
     flashHalo.visible = m.flash && !reduced
@@ -634,7 +663,8 @@ export async function view(canvas: HTMLCanvasElement) {
         }
       : {}),
     reset() {
-      soldiers.reset()
+      campaign.reset()
+      assault.reset()
       cases.forEach((c) => {
         c.age = 1
         c.mesh.visible = false

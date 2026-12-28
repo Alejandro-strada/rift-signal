@@ -117,3 +117,25 @@ Lighting combines an HDR probe, PCF shadows, contact shading, packed concrete AO
 ### Limits
 
 The scene remains stylized at close range. Original rigid-weight armor and shared shoulder motion limit natural deformation. The arms use articulated object transforms. The runtime still generates small effects, sky, surface wear and markings. Only the concrete set is KTX2. AO is texture and contact based. The HDRI lights the scene while the original painted sky stays visible. Impact classification assumes all upright cover is metal. Audio has no independent listening or loudness certification. Sustained performance on a mid-range laptop, physical phones and the entire campaign after these changes remain unverified. No publication or large source images added.
+
+## Relay Assault enemy review — priority 1
+
+Replaced the assault guard with a licensed 88-joint PBR glTF soldier. Run, Aim, Fire, Hit and Death are distinct baked clips. The mixer responds to the existing simulation. The full mission keeps the old infantry. No changes to player arms or rifle. [Sources and conversion](ASSETS.md#relay-assault-sentry) and [public credits](public/credits.txt).
+
+Matched 1280×720 browser captures used player position (0, 1.4, 18), yaw 0, pitch −0.21 and target (0, 0, 16) at High. A 9-second, 30 FPS fixed-step animation review used scripted events with the player weapon layer hidden. These are review captures, separate from the performance run. Checked headset placement, both grips, foot contacts, fire, hit recovery and collapse. Fixed a cumulative leg rotation in the converter and recaptured the corrected model.
+
+Final gameplay check on the connected Mac16,7 with M4 Pro, 20-core GPU and 24 GiB unified memory used Chrome and the development pilot with High at 1920×1080. It finished seven defeats, both reinforcement waves and a win with no browser errors. The 21.27-second sample averaged 60.00 FPS with p95 16.8 ms and zero intervals above 33.4 ms. This short sample measures browser frame callbacks and does not establish sustained performance or results on any other machine. All 26 tests and the production build passed. The main bundle advisory remains at 817.51 kB.
+
+Open limits include hand alignment during transitions, the approximated weapon drop and a forward running cycle for lateral movement. Both character GLBs currently load at startup. Awaiting enemy approval before priority 2.
+
+## Relay Assault priority 2 — first-person arms and rifle
+
+After enemy approval, the slice received a separate, rigged first-person VX-24 using licensed gloved arms, an M4A1 and a holographic sight. [Asset sources](ASSETS.md#relay-assault-first-person-vx-24) and [public credits](public/credits.txt). The simulation, sentry and campaign weapon remain unchanged. The first-person rifle now differs visually from the one held by the sentry.
+
+The support wrist follows the magazine, the forearm pivots around that wrist and the trigger finger moves with recoil. The shot emitter and shell ejection follow the model sockets. A centered ring and dot appear during ADS. Sprint carries the weapon across the view. The existing 1.35-second reload drives the presentation. It reuses the magazine below the frame and approximates the grip without per-finger contact constraints.
+
+Matched before/after captures used the same spawn, 1280×720 High viewport and scripted simulation inputs with no hostiles or HUD. Frames 18, 80, 176 and 277 show hip, reload, ADS and sprint. An 11-second, 330-frame review MP4 uses the same sequence with the game's synthesized audio. The review media stays outside the repository.
+
+The separate High gameplay check on the connected Mac16,7 (M4 Pro, 20 GPU cores, 24 GiB) completed Relay Assault in Chrome with seven defeats and a win. Over 21.25 seconds at a 1920×1080 drawing buffer, browser frame callbacks averaged 60.00 FPS, p95 16.7 ms and zero intervals above 33.4 ms. This is a short local run. The production build also displayed a live fire and reload using mouse and keyboard input. Chrome and WebKit touch smoke tests passed. Existing image comparisons passed at 2.95 home and 5.21 spawn. All 26 tests and the production build passed with a bundle-size advisory at 846.61 kB. New view assets add roughly 2.6 MiB at startup.
+
+Awaiting review. No publication.

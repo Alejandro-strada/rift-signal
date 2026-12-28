@@ -24,3 +24,31 @@ The game reads local copies at runtime. Original work below belongs to the exist
 With Vite running, run `node tools/bake.mjs http://localhost:5173` using the actual dev origin. This exports station and patrol GLBs via local Chrome. Rebuild after moving cover in the map. Run `blender -b --factory-startup -P tools/model.py -- --weapon-only` for the view model. Use a fresh background Blender process.
 
 Keep source JPEGs and HDR panoramas outside the repository. The floor conversions used Basis Universal 1.16.3 with `-ktx2 -mipmap -q 170`, `-srgb` for diffuse and `-linear` for the two data textures. The HDR probe and GLB-embedded details retain their own formats.
+
+## Relay Assault sentry
+
+Only Relay Assault uses `public/models/sentry.glb`. The full mission retains `patrol.glb`. The 88-joint sentry includes WebP base color, normal and metallic-roughness textures. It carries the existing project's VX-24 receiver, shroud and magazine. The enemy uses no first-person arm meshes. The public menu links to [distributed credits](public/credits.txt).
+
+| Source | License | Use and modifications |
+|---|---|---|
+| [Military tactical suit (LowPolyGameReady)](https://sketchfab.com/3d-models/military-tactical-suit-lowpolygameready-ef698ce36b1545a78ce592dd3db4c7ed) by DanlyVostok (1799danly) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Merged, WebP-textured conversion. Adjusted headset in head space, modified material brightness and replaced the motion data. |
+| [FREE Military Soldier RIGGED](https://sketchfab.com/3d-models/free-military-soldier-rigged-e9c56308a67d4a3db62e914fafa4d198) by BAMEN | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Intermediate skeleton for the source clips only. Its character geometry stays outside the game. |
+| [Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html) and [Library 2](https://quaternius.com/packs/universalanimationlibrary2.html), Standard editions by Quaternius | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | Converted ready_run, aim_idle, shoot, hit and death to Run, Aim, Fire, Hit and Death. Reworked shoulder alignment, stance, upper-body recoil and root height. No 100STYLE motion clips used. |
+| [Intermediate assets](https://github.com/cktang88/3d-fps/tree/a8ae6dc11cb0cd89e75b234fda37de2d0987c499/public/assets/models/characters) and [provenance](https://github.com/cktang88/3d-fps/blob/a8ae6dc11cb0cd89e75b234fda37de2d0987c499/README.md#L423-L435) from Kwuang Tang's 3d-fps | Underlying licenses above, plus [MIT notice](public/credits.txt) for contributor work | Used the converted model and animation data. The game code and first-person assets from this source are excluded. |
+
+Both body licenses were checked against Sketchfab's model metadata. Retain the credits with public builds. To regenerate the GLB, place `soldier.glb` and `soldier_tac.glb` from the pinned revision in an external directory and run `node tools/retarget.mjs /path/to/directory` from the project root. This conversion expects the pinned buffer layout and bone names.
+
+## Relay Assault first-person VX-24
+
+The first-person presentation in Relay Assault uses a licensed M4A1 model under the existing fictional VX-24 game name. The full mission and the sentry retain the original project weapon. The appearance of those weapons differs. [Public credits](public/credits.txt) ship alongside the game.
+
+| Asset and source | License | Use |
+|---|---|---|
+| [Fps arms](https://sketchfab.com/3d-models/fps-arms-9452ce4cddde4110a4fd73e555a8e412) by DJMaesen (bumstrum) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Gloved arms in `public/models/vx24.glb`, `arms_basecolor.webp` and `arms_normal.webp`. The GLB includes the arm surface properties and occlusion. |
+| [FPS AK-74m animations](https://sketchfab.com/3d-models/fps-ak-74m-animations-94be8385c402474cacd39bc096c6ca14) by Cransh (ccransh) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Arm rig and grip template in the converted rifle. |
+| [M4A1](https://sketchfab.com/3d-models/m4a1-40d8ef818c7549a896371cbb1f64fec6) by Firewarden3D | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Receiver, magazine, barrel and furniture in `vx24.glb`. Rear iron sight hidden at runtime. |
+| [EoTech EXPS3-0 Holographic Weapon Sight Lowpoly](https://sketchfab.com/3d-models/eotech-exps3-0-holographic-weapon-sight-lowpoly-45e4fcdfb1b34756ab9e866564a12f66) by valterjherson1 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Isolated housing in `public/models/holo.glb`, rescaled with a project-authored ring and dot. |
+| [Converted assets](https://github.com/cktang88/3d-fps/tree/a8ae6dc11cb0cd89e75b234fda37de2d0987c499/public/assets/models) by Kwuang Tang | Original licenses above and [MIT notice](public/credits.txt) | Intermediate grip, compression, baked AO and PBR texture processing. |
+| [Meshoptimizer](https://github.com/zeux/meshoptimizer) by Arseny Kapoulkine | [MIT](public/licenses/meshoptimizer.txt) | GLB decoder supplied with Three.js. |
+
+All four model licenses were verified against Sketchfab metadata. The pinned [provenance record](https://github.com/cktang88/3d-fps/blob/a8ae6dc11cb0cd89e75b234fda37de2d0987c499/README.md#L379-L412) describes the intermediate conversion. Use `fp/m4a1.glb` as `vx24.glb` with the two adjacent arm WebPs. Run `python3 tools/sight.py /path/to/weapons/optics.glb` for the holographic sight using the pinned revision. Only the holographic assembly is included. The new motion is authored in [rifle.ts](src/rifle.ts). No Fab motion data or source images are needed.
