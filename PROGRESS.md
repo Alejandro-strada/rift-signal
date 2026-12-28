@@ -157,4 +157,6 @@ The short six-second performance samples were refresh-rate limited at about 60 F
 
 ## Phase 1 — GitHub Pages release
 
-The user requested publication of the reviewed courtyard and prior model updates. The README now links to the playable project and includes a compressed in-game preview. Publish the production bundle and attribution files at the root of the existing gh-pages branch.
+The user requested publication of the reviewed courtyard and prior model updates. The README now links to the playable project and includes a compressed in-game preview. Source `7a8040d` passed [GitHub verification](https://github.com/Alejandro-strada/rift-signal/actions/runs/52213082148). The [Pages deployment](https://github.com/Alejandro-strada/rift-signal/actions/runs/52213089952) published `f552dca` from gh-pages with attribution files.
+
+Both Relay Assault and Start mission passed Chrome smoke checks at [the public URL](https://alejandro-strada.github.io/rift-signal/). Checked movement, firing, pause, quality changes and restart. The live Relay Assault screenshot confirmed the new courtyard. Live checks cover the opening of each mode. The full Relay Assault timing runs above used the local server.
