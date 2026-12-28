@@ -1,6 +1,6 @@
 # Rift Signal
 
-[Play the currently published Kestrel Station release](https://alejandro-strada.github.io/rift-signal/) · The overhaul on this development branch is not yet published.
+[Play the currently published Kestrel Station release](https://alejandro-strada.github.io/rift-signal/) · The latest overhaul is merged on `main`; GitHub Pages still serves the earlier release.
 
 A single-player browser FPS set in a canyon relay station. Clear each sector of hostile infantry, approach the amber relay marker, and activate the console. Defend the 16-second restorations against Scout and Heavy reinforcement waves, then reach extraction after both relays are restored. Recent enemy fire appears temporarily on the radar. Earn one virtual EMP pulse after five enemy defeats; activate it when ready. After four seconds without damage your health begins to recover.
 
@@ -20,6 +20,6 @@ Use landscape on touchscreens. Drag on the right to look. Push the left stick fu
 
 Use Node 24 or a compatible newer release. Run `npm ci`, then `npm run dev`. For production run `npm test`, `npm run build` and `npm run preview`. Serve the contents of dist over HTTP. No keys, accounts or external asset services are required to play.
 
-See [Testing](TESTING.md), [compatibility](BROWSER_COMPATIBILITY.md), [performance](PERFORMANCE.md), [review](VISUAL_REVIEW.md) and [progress](PROGRESS.md).
+See [Testing](TESTING.md), [compatibility](BROWSER_COMPATIBILITY.md), [performance](PERFORMANCE.md), [review](VISUAL_REVIEW.md), [progress](PROGRESS.md) and the [Phase 5 QA report](docs/phase5/README.md).
 
 ![Opening view from the previous deployed release](tests/reference/spawn.webp)
