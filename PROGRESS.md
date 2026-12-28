@@ -139,3 +139,10 @@ Matched before/after captures used the same spawn, 1280×720 High viewport and s
 The separate High gameplay check on the connected Mac16,7 (M4 Pro, 20 GPU cores, 24 GiB) completed Relay Assault in Chrome with seven defeats and a win. Over 21.25 seconds at a 1920×1080 drawing buffer, browser frame callbacks averaged 60.00 FPS, p95 16.7 ms and zero intervals above 33.4 ms. This is a short local run. The production build also displayed a live fire and reload using mouse and keyboard input. Chrome and WebKit touch smoke tests passed. Existing image comparisons passed at 2.95 home and 5.21 spawn. All 26 tests and the production build passed with a bundle-size advisory at 846.61 kB. New view assets add roughly 2.6 MiB at startup.
 
 Awaiting review. No publication.
+Phase 3 remains open until the designated Cargo reference can be compared alongside Celerium and Plaza. No Phase 4 verdict or publication.
+
+## Phase 5 QA evidence
+
+The supplied [QA report](docs/phase5/README.md) compares production builds `6d128d8` and `0e0b785`; the [independent referee audit](docs/phase5/round1.md) approved its visual comparisons and mission route. The report records 24 passing tests, TypeScript and Vite checks, browser smoke coverage, and a scripted mission completed in Chromium, Firefox and WebKit. Supporting captures and profiler data are included in `docs/phase5/`.
+
+The short six-second performance samples were refresh-rate limited at about 60 FPS and do not establish sustained GPU capacity. Physical phones and controllers remain untested, and the audio check establishes signal integrity rather than listening quality. The report also notes the larger JavaScript bundle and Vite size advisory.
