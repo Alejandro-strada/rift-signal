@@ -1,3 +1,4 @@
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import {
   DataTexture,
   WebGLRenderer,
@@ -71,14 +72,18 @@ async function concrete(gl: WebGLRenderer) {
   }
 }
 export async function models(gl: WebGLRenderer) {
-  const loader = new GLTFLoader()
-  const [weapon, station, patrol, environment, floor] = await Promise.all([
-    loader.loadAsync('./models/pulse.glb'),
-    loader.loadAsync('./models/station.glb'),
-    loader.loadAsync('./models/patrol.glb'),
-    new HDRLoader().loadAsync('./textures/sunset.hdr'),
-    concrete(gl),
-  ])
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+  const [weapon, station, patrol, environment, floor, sentry, carbine, sight] =
+    await Promise.all([
+      loader.loadAsync('./models/pulse.glb'),
+      loader.loadAsync('./models/station.glb'),
+      loader.loadAsync('./models/patrol.glb'),
+      new HDRLoader().loadAsync('./textures/sunset.hdr'),
+      concrete(gl),
+      loader.loadAsync('./models/sentry.glb'),
+      loader.loadAsync('./models/vx24.glb'),
+      loader.loadAsync('./models/holo.glb'),
+    ])
   environment.mapping = EquirectangularReflectionMapping
   const paint = finishTile(false)
   const fabric = finishTile(true)
@@ -92,8 +97,11 @@ export async function models(gl: WebGLRenderer) {
   })
   return {
     gun: weapon.scene,
+    carbine: carbine.scene,
+    sight: sight.scene,
     station: station.scene,
     rig: patrol.scene,
+    sentry,
     environment,
     floor,
   }
