@@ -1,8 +1,9 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { exchange } from './map'
-import { eveningSky } from './courtyard'
-import { enamel, rainDeck, type Surfaces } from './exchange-surfaces'
+import { streetLight, skyline } from './exchange-light'
+import { cladding, rainDeck, type Surfaces } from './exchange-surfaces'
+import type { ExchangeAssets } from './models'
 
 function graphic(
   width: number,
@@ -21,42 +22,27 @@ function graphic(
 
 export function prismExchange(
   floor: Surfaces,
+  surfaces: ExchangeAssets,
   glow: T.Texture,
   smoke: T.Texture,
 ) {
   const scene = new T.Scene()
-  const sky = eveningSky(floor.sky)
-  scene.add(sky)
-  scene.fog = new T.FogExp2(0x71849e, 0.016)
-  const key = new T.DirectionalLight(0xffbf84, 3.25)
-  key.position.set(24, 31, -57)
-  Object.assign(key.shadow.camera, {
-    left: -29,
-    right: 29,
-    top: 25,
-    bottom: -25,
-    near: 2,
-    far: 116,
-  })
-  key.shadow.camera.updateProjectionMatrix()
-  key.shadow.bias = -0.00017
-  key.shadow.normalBias = 0.025
-  key.shadow.radius = 1.65
-  const fill = new T.DirectionalLight(0x8ac7ff, 0.84)
-  fill.position.set(-18, 10, 16)
-  scene.add(key, fill, new T.HemisphereLight(0xaccfff, 0x627493, 1.04))
-  const draw = rainDeck(scene, floor)
-  const cyan = 0x53f4ff,
-    pink = 0xff426b,
-    amber = 0xffb15b,
-    ink = 0x151c25,
-    steel = 0x495764,
-    silver = 0xa3b0b4
+  const key = streetLight(scene,surfaces.sky,surfaces.panorama)
+  const draw = rainDeck(scene, floor, surfaces)
+  const cyan = 0x62d2ea,
+    pink = 0xf7664b,
+    amber = 0xfdbb63,
+    ink = 0x252b2d,
+    steel = 0x6b7271,
+    silver = 0xaba89e
   let seed = 842
   const rand = () =>
     (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296
   type Part = [number, number, number, number, number, number, number, number]
   const metal: Part[] = [],
+    crates: number[] = [],
+    precast: Part[] = [],
+    panels: Part[] = [],
     lights: Part[] = [],
     rounded: Part[] = [],
     glass: Part[] = [],
@@ -91,7 +77,7 @@ export function prismExchange(
       mesh.setMatrixAt(i, dummy.matrix)
       mesh.setColorAt(i, color.setHex(c))
     })
-    mesh.castShadow = parts === rounded || parts === metal
+    mesh.castShadow = parts === rounded || parts === metal || parts === precast || parts === panels
     mesh.receiveShadow = mesh.castShadow || parts === glass
     scene.add(mesh)
     return mesh
@@ -160,12 +146,13 @@ export function prismExchange(
       }
     }),
   )
-  const stencil = graphic(512, 192, (c) => {
+  const stencils = ['PX–407','HL–028','PX–713','TX–119'].map((serial) => {
+    const label = graphic(512, 192, (c) => {
     c.fillStyle = '#1f262c'
     c.fillRect(0, 0, 512, 192)
     c.fillStyle = '#dedbd0'
     c.font = 'bold 77px monospace'
-    c.fillText('PX–407', 22, 90)
+    c.fillText(serial, 22, 90)
     c.font = 'bold 23px monospace'
     c.fillText('TRANSIT   /   FREIGHT', 24, 136)
     for (let i = 0; i < 38; i++) c.fillRect(343 + 4 * i, 34, rand() * 3, 100)
@@ -175,6 +162,8 @@ export function prismExchange(
       c.fillStyle = '#141b22aa'
       c.fillRect(rand() * 512, rand() * 192, rand() * 6, rand() * 3)
     }
+    })
+    return new T.MeshStandardMaterial({map: label.map, roughness: .72})
   })
   const service = graphic(512, 768, (c) => {
     c.fillStyle = '#172029'
@@ -248,14 +237,17 @@ export function prismExchange(
     }
   })
 
-  for (const { x, z, w, d, h } of exchange) {
+  for (const [index, { x, z, w, d, h }] of exchange.entries()) {
     const c = z < 0 ? pink : cyan
     const big = h > 3
     box(x, h / 2, z, w - 0.04, h, d - 0.04, ink, rounded)
     box(x, 0.12, z, w + 0.05, 0.24, d + 0.05, steel, rounded)
     if (!big) {
-      const paint = h > 2 ? 0x486171 : 0x967044
-      box(x, h * 0.52, z, w - 0.02, h * 0.78, d, paint, rounded)
+      const paint = (h > 2
+        ? [0x487079,0x937755,0xa9452b,0x537070]
+        : [0x8d583b,0xc08337,0x87856a,0xa64429])[index%4]
+      const start = panels.length
+      box(x, h * 0.5, z, w - 0.02, h - 0.26, d, paint, panels)
       box(x, h - 0.085, z, w + 0.04, 0.17, d + 0.04, steel, rounded)
       for (let i = 0; i < 5; i++)
         box(x, h + 0.007, z + (i - 2) * d * 0.16, w - 0.36, 0.016, 0.055, ink)
@@ -270,8 +262,8 @@ export function prismExchange(
             end,
             h * 0.54,
             face + side * 0.045,
-            0.055,
-            h * 0.29,
+            0.039,
+            h * 0.14,
             0.024,
             c,
             lights,
@@ -289,30 +281,33 @@ export function prismExchange(
         const count = Math.floor((w - 0.5) / 0.24)
         for (let i = 0; i < count; i++) {
           const u = x + (i - (count - 1) * 0.5) * 0.24
-          box(u, h * 0.52, face, 0.105, h - 0.49, 0.055, paint, rounded)
+          box(u, h * 0.5, face, 0.128, h - 0.315, 0.073, paint, panels)
         }
         box(x, 0.21, face + side * 0.03, w - 0.46, 0.073, 0.06, ink)
-        box(x, h - 0.18, face + side * 0.034, w - 0.47, 0.026, 0.04, c, lights)
+        box(x, h - 0.17, face + side * 0.034, w - 0.47, 0.058, 0.04, silver)
         // Recessed latch plates and zinc lock bars catch the setting sun.
         for (const k of [-1, 1]) {
           const a = x + k * (w / 2 - 0.325)
           box(
             a,
             h * 0.52,
-            face + side * 0.036,
-            0.069,
+            face + side * 0.068,
+            0.048,
             h * 0.8,
-            0.04,
+            0.056,
             silver,
             rounded,
           )
-          for (const y of [0.24, h - 0.26]) {
-            box(a, y, face + side * 0.06, 0.146, 0.135, 0.06, steel, rounded)
-            box(a, y, face + side * 0.096, 0.056, 0.042, 0.026, silver)
+          for (const y of [0.24, h - 0.22, h*.43]) {
+            box(a, y, face + side * 0.071, 0.122, 0.085, 0.076, steel, rounded)
+            box(a, y, face + side * 0.108, 0.046, 0.032, 0.026, silver)
           }
+          box(a-k*.13,h*.43,face+side*.105,.255,.039,.035,silver,rounded)
+          box(a-k*.23,h*.43,face+side*.108,.095,.058,.039,ink,rounded)
         }
-        const badge = x - side * (w / 2 - 0.89)
-        sign(stencil, badge, h * 0.57, face + side * 0.045, 0.88, 0.33, side)
+        const badge = x - side * w * .265
+        const plate = sign(stencils[index%4], badge, h * 0.54, face + side * 0.049, Math.min(.79,w*.18), Math.min(.30,w*.068), side)
+        plate.receiveShadow = true
         for (let k = 0; k < 5; k++)
           box(
             x + side * (w / 2 - 0.47 - k * 0.11),
@@ -337,6 +332,7 @@ export function prismExchange(
             steel,
           )
       }
+      for (let j = start; j < panels.length; j++) crates.push(x,1/w,1/h,index%4)
       continue
     }
     // Glass concourse, recessed service shutters and a louvered mechanical story.
@@ -394,7 +390,7 @@ export function prismExchange(
           silver,
         )
     }
-    box(x, h - 0.16, z, w + 0.5, 0.32, d + 0.5, silver, rounded)
+    box(x, h - 0.16, z, w + 0.5, 0.32, d + 0.5, 0xd8d5c9, precast)
     box(x, 2.64, z, w + 0.44, 0.27, d + 0.44, steel)
     box(x, 2.48, z, w + 0.46, 0.046, d + 0.46, c, lights)
     for (const side of [-1, 1]) {
@@ -411,7 +407,7 @@ export function prismExchange(
           ink,
         )
       for (const k of [-1, 1]) {
-        box(x + k * (w / 2 - 0.12), h / 2, face, 0.24, h, 0.15, silver, rounded)
+        box(x + k * (w / 2 - 0.12), h / 2, face, 0.24, h, 0.15, 0xf9f1dd, precast)
         box(
           x + k * (w / 2 - 0.42),
           1.36,
@@ -469,7 +465,8 @@ export function prismExchange(
           0.05,
           2.05,
           d / 8 - 0.08,
-          j % 3 ? steel : 0x8b9596,
+          j % 3 ? 0xd2d0c9 : 0xaaa69e,
+          precast,
         )
         if (j % 3 === 1)
           box(
@@ -552,7 +549,7 @@ export function prismExchange(
     for (let j = 0; j < 48; j++) {
       const occupied = rand()
       for (let i = 0; i < 16; i++) {
-        const lit = rand() * occupied > 0.41
+        const lit = rand() * occupied > 0.56
         g.fillStyle = lit ? (rand() < 0.51 ? '#ffbf80' : '#a3cce0') : '#354459'
         g.globalAlpha = 0.28 + rand() * 0.68
         g.fillRect(i * 32 + 2, j * 21 + 2, 28, 14)
@@ -564,12 +561,12 @@ export function prismExchange(
   })
   for (const side of [-1, 1]) {
     const tint = side < 0 ? pink : cyan
-    box(16.25 * side, 1, 0, 0.5, 2, 61, steel)
+    box(16.25 * side, 1, 0, 0.5, 2, 61, 0xdcd9cb, precast)
     box(16.25 * side, 2, 0, 0.56, 0.055, 61, tint, lights)
     box(0, 2.5, 30.25 * side, 32, 5, 0.5, ink)
     for (let j = -7; j <= 7; j++) {
       box(16.05 * side, 1, j * 4, 0.25, 2.14, 0.27, silver)
-      box(j * 2, 2.4, 30.04 * side, 1.93, 4.78, 0.17, steel)
+      box(j * 2, 2.4, 30.04 * side, 1.93, 4.78, 0.17, 0xd1cebf, precast)
       box(j * 2, 4.65, 29.94 * side, 1.86, 0.08, 0.045, tint, lights)
     }
     // Framed rail decks, overhead signal lamps and tension wires.
@@ -611,14 +608,14 @@ export function prismExchange(
     }
     for (let i = -6; i <= 6; i++) {
       for (const outer of [false, true]) {
-        const x = outer ? side * (25 + rand() * 10) : i * 8
+        const x = outer ? side * (30 + rand() * 12) : i * 9
         const z = outer ? i * 8 : side * (39 + rand() * 13)
         const h = outer
           ? 13 + rand() * 44
           : Math.abs(i) < 3
             ? 6 + rand() * 9
             : 17 + rand() * 36
-        const w = 5 + rand() * 3
+        const w = 6 + rand() * 3.8
         const style = Math.abs(i + (outer ? 2 : 0) + (side > 0 ? 1 : 0)) % 4
         box(
           x,
@@ -683,21 +680,16 @@ export function prismExchange(
       box(x, 3.5, z, 0.28, 7, 0.27, steel, far)
     }
   }
-  // Shift window rows per building while retaining a single atlas.
-  windows.map!.wrapT = T.RepeatWrapping
-  windows.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader.replace(
-      '#include <uv_vertex>',
-      `
-   #include <uv_vertex>
-   vMapUv.y=vMapUv.y*max(.35,instanceMatrix[1].y/37.)+fract(instanceMatrix[3].x*.318+instanceMatrix[3].z*.015);
-  `,
-    )
-  }
-  batch(towers, windows)
+  batch(towers, skyline(windows.map!))
   batch(far, new T.MeshStandardMaterial({ roughness: 0.8 }))
-  batch(metal, enamel(floor))
-  batch(rounded, enamel(floor), new RoundedBoxGeometry(1, 1, 1, 2, 0.039))
+  const frame = cladding({map:floor.steel, normalMap:floor.steelNormal, arm:floor.steelArm}, 'frame')
+  const bevel = new RoundedBoxGeometry(1, 1, 1, 1, 0.029)
+  batch(metal, frame)
+  batch(rounded, frame, bevel)
+  batch(precast, cladding(surfaces.concrete,'precast'))
+  const flutes = new RoundedBoxGeometry(1, 1, 1, 1, 0.075)
+  flutes.setAttribute('crate',new T.InstancedBufferAttribute(new Float32Array(crates),4))
+  batch(panels, cladding(surfaces.cargo,'paint'), flutes)
   const panes = new T.MeshStandardMaterial({
     metalness: 0.71,
     roughness: 0.24,
@@ -816,6 +808,7 @@ export function prismExchange(
     ) {
       if (q !== quality) {
         key.castShadow = q > 0
+        key.shadow.radius = [1,1.35,2.15,3.1][q]
         const size = [512, 1024, 2048, 3072][q]
         if (key.shadow.mapSize.x !== size) {
           key.shadow.mapSize.set(size, size)

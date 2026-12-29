@@ -1,11 +1,12 @@
 import { prismExchange } from './exchange'
+import { receiverLight } from './exchange-light'
 import { residue } from './residue'
 import { rifle } from './rifle'
 import { sentries } from './sentry'
 import { finish } from './finish'
 import { studio } from './studio'
 import * as T from 'three'
-import { models } from './models'
+import { models, exchangeAssets, type ExchangeAssets } from './models'
 import { world } from './world'
 import { blocks, goals } from './map'
 import type { State, EventFX, Input } from './types'
@@ -136,6 +137,7 @@ export async function view(canvas: HTMLCanvasElement) {
   hands.add(vx.root)
   const stationCount = scene.children.length
   let prism: ReturnType<typeof prismExchange> | undefined
+  let surfaces: ExchangeAssets
   const soldiers = sentries(scene, assets.sentry, assets.carbine, glowTexture)
   const preview = studio(gl, assets, glowTexture)
   const pulseRingMaterial = new T.MeshBasicMaterial({
@@ -163,7 +165,9 @@ export async function view(canvas: HTMLCanvasElement) {
   const flashHalo = lightHalo(glowTexture, 0xff9d42, 0.65)
   flashHalo.scale.setScalar(0.38)
   flash.add(flashHalo)
-  hands.add(sun, new T.HemisphereLight(0xb9e6ff, 0x756557, 1.05))
+  const fill = new T.HemisphereLight(0xb9e6ff, 0x756557, 1.05)
+  hands.add(sun, fill)
+  const lightWeapon = receiverLight(hands, sun, fill)
   const sparks = new T.InstancedMesh(
     new T.BoxGeometry(0.036, 0.036, 0.115),
     glow(0xffffff),
@@ -464,9 +468,7 @@ export async function view(canvas: HTMLCanvasElement) {
     if (inMatch !== !!s.match) {
       inMatch = !!s.match
       if (inMatch) {
-        prism ??= prismExchange(assets.floor, glowTexture, smokeTexture)
-        prism.scene.environment = scene.environment
-        prism.scene.environmentIntensity = 0.38
+        prism ??= prismExchange(assets.floor, surfaces, glowTexture, smokeTexture)
         prism.scene.add(...actors)
       } else scene.add(...actors)
     }
@@ -593,6 +595,9 @@ export async function view(canvas: HTMLCanvasElement) {
       cam.fov = m.fov
       cam.updateProjectionMatrix()
     }
+    const fieldRifle = inMatch && !p.weapon
+    lightWeapon(cam,fieldRifle ? surfaces.sky : null,dt)
+    vx.setFieldLighting(fieldRifle)
     vx.update(m, p.reload, t, reduced, p.weapon, p.operator)
     const flame = Math.exp(-ignitionAge * 47)
     flash.intensity = q && m.flash && !reduced ? 1.7 * flame : 0
@@ -603,15 +608,20 @@ export async function view(canvas: HTMLCanvasElement) {
     ignitionAge += dt
     flashHalo.visible = m.flash && !reduced
     if (inMatch) {
+      gl.toneMappingExposure = .95
       prism!.render(gl, cam, q, t, reduced)
     } else yard.draw(gl, cam)
     gl.clearDepth()
     gl.render(hands, fp)
+    gl.toneMappingExposure = 1
     if (q >= 2 && !reduced) grade()
     return cam
   }
   return {
     render,
+    async loadExchange() {
+      surfaces = await exchangeAssets(gl)
+    },
     preview(weapon: number, operator: number, time: number) {
       q = -1
       preview(weapon, operator, time)

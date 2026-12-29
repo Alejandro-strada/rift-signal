@@ -71,4 +71,13 @@ The brass profile, impact marks, flash, smoke and debris in [residue.ts](src/res
 
 ### Prism Exchange at dusk
 
-The arena reuses the existing Concrete Floor 02, Metal Plate 02, Rocky Ridge sky and Industrial Sunset lighting assets credited above. All transit graphics, office windows, markings, freight labels and structures are generated locally in `src/exchange.ts` and `src/exchange-surfaces.ts`. The screenshots in the comparison are local game captures.
+The arena continues to reuse existing project materials where applicable. New local runtime material maps and the sky are derived from Poly Haven assets under [CC0 1.0](https://polyhaven.com/license):
+
+| Source | Files under `public/textures/exchange/` |
+|---|---|
+| [Asphalt 02](https://polyhaven.com/a/asphalt_02) | `asphalt_02_{diff,nor_gl,arm}.ktx2` |
+| [Concrete](https://polyhaven.com/a/concrete) | `concrete_{diff,nor_gl,arm}.ktx2` |
+| [Rusty Metal Sheet](https://polyhaven.com/a/rusty_metal_sheet) | `rusty_metal_sheet_{diff,nor_gl,arm}.ktx2` |
+| [Kloppenheim 06 (Pure Sky)](https://polyhaven.com/a/kloppenheim_06_puresky) | `kloppenheim_06_puresky.hdr` and `sky.webp` (log-encoded display panorama from `tools/exchange-sky.mjs`) |
+
+Transit graphics, office windows, markings, freight labels and structures are generated locally in `src/exchange.ts`, `src/exchange-surfaces.ts` and `src/exchange-light.ts`. The screenshots in the comparison are local game captures.

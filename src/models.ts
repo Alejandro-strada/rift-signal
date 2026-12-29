@@ -4,11 +4,47 @@ import {
   EquirectangularReflectionMapping,
   SRGBColorSpace,
   RepeatWrapping,
+  TextureLoader,
 } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
+
+// Only the Exchange card waits for these files. A missing download must leave
+// the two station modes playable and must never swap in proxy art.
+export async function exchangeAssets(gl: WebGLRenderer) {
+  const loader = new KTX2Loader().detectSupport(gl)
+  async function surface(id: string) {
+    const [map, normalMap, arm] = await Promise.all(
+      ['diff', 'nor_gl', 'arm'].map((channel) =>
+        loader.loadAsync(`./textures/exchange/${id}_${channel}.ktx2`),
+      ),
+    )
+    map.colorSpace = SRGBColorSpace
+    for (const texture of [map, normalMap, arm]) {
+      texture.wrapS = texture.wrapT = RepeatWrapping
+      texture.anisotropy = Math.min(4, gl.capabilities.getMaxAnisotropy())
+    }
+    return { map, normalMap, arm }
+  }
+  try {
+    const [asphalt, concrete, cargo, sky, panorama] = await Promise.all([
+      surface('asphalt_02'),
+      surface('concrete'),
+      surface('rusty_metal_sheet'),
+      new HDRLoader().loadAsync('./textures/exchange/kloppenheim_06_puresky.hdr'),
+      new TextureLoader().loadAsync('./textures/exchange/sky.webp'),
+    ])
+    sky.mapping = EquirectangularReflectionMapping
+    panorama.wrapS = RepeatWrapping
+    return { asphalt, concrete, cargo, sky, panorama }
+  } finally {
+    loader.dispose()
+  }
+}
+
+export type ExchangeAssets = Awaited<ReturnType<typeof exchangeAssets>>
 
 async function concrete(gl: WebGLRenderer) {
   const loader = new KTX2Loader().detectSupport(gl)

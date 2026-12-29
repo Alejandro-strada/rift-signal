@@ -427,7 +427,16 @@ else
         play('new')
       }
       const arena = $<HTMLButtonElement>('arena')
-      arena.disabled = false
+      const label = arena.querySelector('small')!
+      const description = label.textContent
+      label.textContent = 'Loading arena…'
+      v.loadExchange().then(() => {
+        label.textContent = description
+        arena.disabled = false
+      }).catch((reason) => {
+        console.error(reason)
+        label.textContent = 'Missing assets · Reload to retry'
+      })
       arena.onclick = () => {
         assault = false
         team = true

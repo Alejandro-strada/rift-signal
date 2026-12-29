@@ -84,6 +84,10 @@ export function rifle(model: T.Group, optic: T.Group) {
     skin = -1
   return {
     root,
+    setFieldLighting(active: boolean) {
+      light.intensity = active ? 0 : 1.05
+      fill.intensity = active ? 0 : 0.55
+    },
     muzzle: part('MuzzleSocket'),
     port: part('EjectionPort'),
     update(
