@@ -69,3 +69,10 @@ https://polyhaven.com/a/rocky_ridge_puresky
 https://polyhaven.com/a/metal_plate_02
 https://polyhaven.com/a/rock_face
 https://polyhaven.com/license
+
+Prism Exchange materials and sky by Poly Haven (CC0 1.0)
+https://polyhaven.com/a/asphalt_02
+https://polyhaven.com/a/concrete
+https://polyhaven.com/a/rusty_metal_sheet
+https://polyhaven.com/a/kloppenheim_06_puresky
+https://polyhaven.com/license
